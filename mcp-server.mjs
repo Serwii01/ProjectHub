@@ -59,7 +59,7 @@ tool(
   },
   async ({ actualizar = true, detalle = false }) => {
     if (actualizar) await bajarConfig();
-    const fetchFallido = actualizar ? (await fetchProjects()).filter((r) => !r.ok).map((r) => r.project) : [];
+    const fetchFallido = actualizar ? (await fetchProjects(undefined, { reciente: 2 * 60_000 })).filter((r) => !r.ok).map((r) => r.project) : [];
     const { projects } = scanProjects();
     let noClonados;
     try {
@@ -112,7 +112,7 @@ tool(
   },
   async ({ project, contexto = false, detalle = "breve", diff = false }) => {
     const [p] = await Promise.all([Promise.resolve(findProject(project)), bajarConfig()]);
-    await fetchProjects([p]); // trae las novedades de otros equipos antes de calcular ahead/behind
+    await fetchProjects([p], { reciente: 2 * 60_000 }); // trae las novedades de otros equipos antes de calcular ahead/behind
     const actual = findProject(p.name);
     saveMachineState([actual]);
     if (detalle === "git") return gitText(actual, { diff });
@@ -141,16 +141,17 @@ tool(
   "read_project_file",
   {
     title: "Leer archivo",
-    description: "Lee un archivo de texto de un proyecto. En archivos grandes, pide solo las líneas desde–hasta. Bloquea .env, claves y rutas fuera del proyecto.",
+    description: "Lee un archivo de texto de un proyecto. En archivos grandes, pide solo las líneas desde–hasta; en Markdown, solo un apartado con seccion (p. ej. STATUS.md y \"Decisiones\"). Bloquea .env, claves y rutas fuera del proyecto.",
     inputSchema: {
       project: projectArg,
       path: z.string().describe("Ruta relativa al proyecto"),
       desde: z.number().int().min(1).optional(),
       hasta: z.number().int().min(1).optional(),
+      seccion: z.string().optional().describe("Título (o su comienzo) de un apartado ## de un .md"),
     },
     annotations: { readOnlyHint: true },
   },
-  ({ project, path, desde, hasta }) => readProjectFile(findProject(project), path, { desde, hasta }),
+  ({ project, path, desde, hasta, seccion }) => readProjectFile(findProject(project), path, { desde, hasta, seccion }),
 );
 
 tool(

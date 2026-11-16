@@ -84,7 +84,7 @@ if (conClaude) {
   backup(settingsFile);
   const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
   writeFileSync(settingsFile, JSON.stringify(mergeHooks(settings), null, 2) + "\n");
-  ok("hooks SessionStart y Stop en ~/.claude/settings.json");
+  ok("hooks SessionStart, Stop y PreCompact en ~/.claude/settings.json");
 }
 
 // 4. Primer escaneo

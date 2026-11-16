@@ -112,6 +112,15 @@ test("registrar: solo en los clientes presentes, con copia, sin pisar lo ilegibl
       assert.ok(estaRegistrado(cursor, ENTRY));
       assert.ok(!estaRegistrado(cursor, { ...ENTRY, command: "otro-node" }));
       assert.equal(registrar(cursor, ENTRY).estado, "sin cambios");
+      // El cliente reescribe su archivo con otro formato y orden: sigue registrado y no se vuelve a tocar
+      const f = join(home, ".cursor", "mcp.json");
+      const c = JSON.parse(readFileSync(f, "utf8"));
+      writeFileSync(f, JSON.stringify({ nuevo: 1, mcpServers: { "project-hub": { args: ENTRY.args, command: ENTRY.command }, ...c.mcpServers } }));
+      assert.ok(estaRegistrado(cursor, ENTRY));
+      assert.equal(registrar(cursor, ENTRY).estado, "sin cambios");
+      const codex = clientes(opts).find((c) => c.id === "codex");
+      assert.ok(estaRegistrado(codex, ENTRY));
+      assert.ok(!estaRegistrado(codex, { ...ENTRY, command: "otro-node" }));
     } finally {
       borrar(home);
     }

@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  STATUS_BUDGET, clearHandoff, computeAvisos, findProject, getContext, lintStatus, loadOtherMachines, pendingElsewhere,
+  CONTEXT_BUDGET, STATUS_BUDGET, autoHandoff, clearHandoff, pedidosDelTranscript, recordatoriosFin, computeAvisos, fetchReciente, findProject, getContext, origenDe, lintStatus, loadOtherMachines, pendingElsewhere,
   readHandoff, readProjectFile, readStatus, saveHandoff, saveMachineState, scanProjects, searchProjects, updateStatus,
 } from "../lib/hub.mjs";
 import { approxTokens, briefContext, briefText, projectMap, projectsTable, recomendado, recordUsage, syncData, syncSetup, usageReport } from "../lib/resumen.mjs";
@@ -60,7 +60,7 @@ test("el contexto breve cuesta una fracción del completo y cabe en su presupues
     assert.deepEqual(brief.siguientesPasos, ["Revisar la web en móvil"]);
     assert.equal(brief.proyecto.git, "al día");
     assert.equal(brief.ultimaSesion.fecha, "2026-11-09");
-    assert.ok(brief.ultimaSesion.puntos.every((x) => x.length <= 200));
+    assert.ok(brief.ultimaSesion.puntos.every((x) => x.length <= 170));
     // Ruta, descripción y archivo de contexto solo si la sesión está fuera de la carpeta del proyecto
     assert.equal(brief.contextMd, undefined);
     assert.equal(brief.proyecto.ruta, undefined);
@@ -86,6 +86,41 @@ test("el contexto breve no repite: con avisos, el primero manda y los avisos del
     const texto = briefText(brief, { avisosHub: [{ ...hub, nivel: "info" }, hub] });
     assert.match(texto, /\nAvisos \(atiende el primero antes que nada\):\n- \[alto\] Servidor viejo\. → Reinicia\.\n- \[medio\] 1 archivo sin commit\.[^\n]*\n- \[info\] Servidor viejo/);
     assert.match(texto, /\nSiguientes pasos:\n- Integrar la pasarela de pago\n- Revisar la web en móvil/);
+  });
+});
+
+test("contexto breve con topes: «Ahora» entero, lo demás cortado y dice dónde está entero", async () => {
+  await conHub(({ repo }) => {
+    const largo = (n) => `Paso ${n}: ${"con mucho detalle de cómo hacerlo ".repeat(12)}`;
+    writeFileSync(join(repo, "STATUS.md"), readFileSync(join(repo, "STATUS.md"), "utf8")
+      .replace("Funciona el carrito; falta el pago.", "Estado muy largo. ".repeat(60))
+      .replace("- [ ] Integrar la pasarela de pago\n- [ ] Revisar la web en móvil", [1, 2, 3, 4, 5].map((n) => `- [ ] ${largo(n)}`).join("\n")));
+    git(repo, "commit", "-qam", "Ficha larga");
+    const b = briefContext(findProject("tienda"));
+    const texto = briefText(b);
+    assert.equal(b.ahora, largo(1).trim());
+    assert.ok(b.siguientesPasos.every((x) => x.length <= 150 && x.endsWith("…")));
+    assert.ok(b.estado.length <= 450);
+    assert.equal(b.ultimaSesion.puntos.length, 3);
+    assert.equal(b.ultimaSesion.masPuntos, 3);
+    assert.match(texto, /\(\+3 más\)\n\(Es un resumen: el texto entero está en STATUS\.md; [^)]*seccion\.\)/);
+    // Peor caso: todo al tope y un «Ahora» de ~110 tokens, que nunca se corta
+    assert.ok(approxTokens(texto) < 600, `~${approxTokens(texto)} tokens`);
+    // Una regla sin acción aparte no se repite
+    const regla = { nivel: "info", codigo: "regla", mensaje: "Nunca subir secretos.", accion: "Nunca subir secretos." };
+    assert.match(briefText({ ...b, avisos: [regla] }), /- \[info\] Nunca subir secretos\.\n/);
+  });
+});
+
+test("origenDe lee el remoto sin lanzar git y fetchReciente evita fetch repetidos", async () => {
+  await conHub(({ repo }) => {
+    assert.equal(origenDe(repo), "");
+    git(repo, "remote", "add", "origin", "https://github.com/alguien/tienda.git");
+    assert.equal(origenDe(repo), "https://github.com/alguien/tienda.git");
+    assert.equal(fetchReciente(repo, 60_000), false);
+    writeFileSync(join(repo, ".git", "FETCH_HEAD"), "");
+    assert.equal(fetchReciente(repo, 60_000), true);
+    assert.equal(fetchReciente(repo, 60_000, Date.now() + 120_000), false);
   });
 });
 
@@ -190,6 +225,42 @@ test("las sesiones antiguas pasan a HISTORY.md en vez de perderse", async () => 
     assert.match(hist, /^# Historial de sesiones\n\n> [^\n]+\n\n### 2026-11-06\n[\s\S]*### 2026-11-05\n/);
     assert.equal(hist.match(/^# Historial/gm).length, 1);
     assert.equal(readStatus(repo).text.match(/^### /gm).length, 5);
+  });
+});
+
+test("si la ficha pasa del presupuesto, update_status pasa más sesiones a HISTORY.md (pero deja al menos 2)", async () => {
+  await conHub(({ repo }) => {
+    const p = findProject("tienda");
+    const larga = (n) => Array.from({ length: 6 }, (_, i) => `Punto ${n}.${i}: ${"lo que se hizo con detalle ".repeat(10)}`);
+    const r = updateStatus(p, { sesion: larga(1), fecha: "2026-11-10" });
+    const sesiones = readStatus(repo).text.match(/^### /gm).length;
+    assert.ok(sesiones < 5 && sesiones >= 2, `${sesiones} sesiones`);
+    assert.equal(r.cambios.sesionesDescartadas, 6 - sesiones);
+    assert.ok(Math.ceil(readStatus(repo).text.length / 4) <= STATUS_BUDGET || sesiones === 2);
+    assert.match(readStatus(repo).text, /### 2026-11-10\n- Punto 1\.0/);
+    // Aunque cada sesión sea enorme, las 2 últimas se quedan: el hilo no se pierde
+    updateStatus(p, { sesion: larga(2).map((x) => x.repeat(4)), fecha: "2026-11-11" });
+    assert.equal(readStatus(repo).text.match(/^### /gm).length, 2);
+    assert.match(readFileSync(join(repo, "HISTORY.md"), "utf8"), /### 2026-11-09/);
+  });
+});
+
+test("contexto_largo: el archivo de contexto que pasa del presupuesto se avisa, y read_project_file lee un apartado", async () => {
+  await conHub(({ repo }) => {
+    writeFileSync(join(repo, "AGENTS.md"), `# Tienda
+
+npm run dev
+
+${"Convención importante del proyecto. ".repeat(200)}
+`);
+    const p = findProject("tienda");
+    assert.ok(p.contextTokens > CONTEXT_BUDGET);
+    const aviso = p.avisos.find((a) => a.codigo === "contexto_largo");
+    assert.match(aviso.mensaje, /^AGENTS\.md ocupa unos \d+ tokens y se carga entero en cada sesión/);
+    assert.match(briefText(briefContext(p)), /\[info\] AGENTS\.md ocupa/);
+    assert.equal(readProjectFile(p, "STATUS.md", { seccion: "decis" }), "## Decisiones\n- Sin base de datos propia.");
+    assert.match(readProjectFile(p, "STATUS.md", { seccion: "next" }), /^## Siguientes pasos\n- \[ \] Integrar/);
+    assert.throws(() => readProjectFile(p, "STATUS.md", { seccion: "nada" }), /no tiene el apartado «nada»\. Tiene: Estado actual, Siguientes pasos/);
   });
 });
 
@@ -325,4 +396,38 @@ test("cada equipo anota qué versión del hub tiene", async () => {
     const estado = JSON.parse(readFileSync(join(datos, "equipos", "portatil.json"), "utf8"));
     assert.equal(estado.hub.version, JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   });
+});
+
+test("PreCompact: relevo automático con lo último que pidió el usuario, sin pisar uno escrito con /relevo", async () => {
+  const linea = (o) => JSON.stringify(o);
+  const jsonl = [
+    linea({ type: "user", message: { role: "user", content: "Arregla el carrito" } }),
+    linea({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "Hecho" }] } }),
+    linea({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "x", content: "salida" }] } }),
+    linea({ type: "user", isMeta: true, message: { role: "user", content: "aviso del sistema" } }),
+    linea({ type: "user", message: { role: "user", content: [{ type: "text", text: "<system-reminder>ruido</system-reminder>Ahora   el pago" }] } }),
+    "no es json",
+  ].join("\n");
+  assert.deepEqual(pedidosDelTranscript(jsonl), ["Arregla el carrito", "Ahora el pago"]);
+  await conHub(({ repo }) => {
+    const p = findProject("tienda");
+    assert.ok(autoHandoff(p, ["Ahora el pago"]));
+    const r = readHandoff(repo);
+    assert.match(r.text, /## Haciendo\nLo último que pidió el usuario:\n- «Ahora el pago»/);
+    assert.match(r.text, /commit [0-9a-f]+ Tienda inicial/);
+    // Uno automático se puede renovar; uno escrito por la IA, no
+    assert.ok(autoHandoff(p, ["Otra cosa"]));
+    saveHandoff(p, { haciendo: "Integrando la pasarela", siguiente: "Probar el pago" });
+    assert.equal(autoHandoff(p, ["Otra cosa"]), null);
+    assert.match(readHandoff(repo).text, /Integrando la pasarela/);
+  });
+});
+
+test("Stop: recuerda anotar y, una vez anotado, subir; cada cosa una sola vez", () => {
+  const r = { name: "tienda", commits: [{}, {}], ahead: 1 };
+  assert.deepEqual(recordatoriosFin(r).map((x) => x.clave), ["anotar"]);
+  assert.deepEqual(recordatoriosFin({ ...r, commits: [] }).map((x) => x.clave), ["subir"]);
+  assert.match(recordatoriosFin({ ...r, commits: [] })[0].texto, /1 commit sin subir/);
+  assert.deepEqual(recordatoriosFin({ ...r, commits: [] }, ["subir"]), []);
+  assert.deepEqual(recordatoriosFin(null), []);
 });

@@ -29,17 +29,17 @@ Todo se ejecuta en tu equipo. No hay cuenta, servidor ni telemetría.
 
 Cada cosa que una herramienta devuelve ocupa contexto de la conversación, así que el hub responde con lo justo y da el detalle solo si la IA lo pide:
 
-- **Contexto breve y en texto.** Retomar un proyecto devuelve los avisos, qué hacer ahora, el estado, tres pasos y la última sesión, sin nada repetido y sin el peso de JSON. El `STATUS.md` entero, el estado de git o el archivo de contexto se piden aparte.
-- **Sin pedirlo dos veces.** En Claude Code, el hook de inicio da ese mismo resumen al abrir la sesión, y `/retomar` no vuelve a pedirlo.
+- **Contexto breve y en texto.** Retomar un proyecto devuelve los avisos, qué hacer ahora, el estado, tres pasos y la última sesión, sin nada repetido y sin el peso de JSON. «Ahora» va entero; lo demás se corta y el texto dice que está entero en `STATUS.md`, así que ahorrar no deja a la IA sin contexto. El estado de git o el archivo de contexto se piden aparte.
+- **Sin pedirlo dos veces.** En Claude Code, el hook de inicio da ese mismo resumen al abrir la sesión (en medio segundo: no repite el `git fetch` si se hizo hace menos de 10 minutos), y `/retomar` no vuelve a pedirlo.
 - **Poco coste fijo.** Nueve herramientas con descripciones cortas, instrucciones breves y skills que solo llevan el procedimiento: las instrucciones de cada caso van en los avisos.
 - **Panorama en una tabla.** Una línea por proyecto en vez de un objeto con veinte campos.
 - **Mapa del proyecto.** `get_project_map` resume la estructura del repo para que la IA no lo explore a ciegas.
 - **Notas antes que código.** `search` busca primero en las decisiones, los problemas y las sesiones ya anotadas.
-- **Lecturas acotadas.** Los archivos se leen por rangos de líneas y las búsquedas devuelven pocas coincidencias por proyecto.
-- **Fichas con presupuesto.** El hub avisa cuando un `STATUS.md` pasa de unos 1.500 tokens y mueve las sesiones antiguas a `HISTORY.md`, que no se relee.
+- **Lecturas acotadas.** Los archivos se leen por rangos de líneas o, en Markdown, por apartados (`seccion`: solo «Decisiones» de un `STATUS.md`), y las búsquedas devuelven pocas coincidencias por proyecto.
+- **Fichas con presupuesto.** Al cerrar, si `STATUS.md` pasa de unos 1.500 tokens, las sesiones antiguas van a `HISTORY.md` (que no se relee, pero `search` encuentra), dejando siempre las 2 últimas. Y como Claude Code carga el `CLAUDE.md` entero en cada sesión, el hub avisa si pasa de ~1.200 tokens.
 - **Medido.** `projecthub uso` muestra el coste fijo (instrucciones, reglas, skills) y los tokens que ha devuelto cada herramienta; los tests fijan un máximo para todo ello.
 
-En los proyectos del autor, el panorama pasó de unos 13.500 tokens a 1.300, y retomar un proyecto, de 2.100 de media a 350. Las definiciones de las herramientas bajaron de ~3.500 a ~1.600 tokens y las instrucciones del servidor, de ~400 a ~170.
+En los proyectos del autor, el panorama pasó de unos 13.500 tokens a 1.300, y retomar un proyecto, de 2.100 de media a unos 310 (y los más grandes, de 700 a 450). Las definiciones de las herramientas bajaron de ~3.500 a ~1.600 tokens y las instrucciones del servidor, de ~400 a ~170.
 
 ## Instalación
 
@@ -118,7 +118,7 @@ El servidor lleva dentro todo lo que la IA necesita saber: sus instrucciones, lo
 | Retomar | «Retomemos PrestArte» | `git fetch`, avisos (por ejemplo, commits por bajar), lectura de las fichas y resumen con el siguiente paso. Vale un prefijo: «prest». |
 | Durante | «¿Cómo hice el login en PrestArte?» | La IA busca en lo anotado y en el código de tus otros proyectos sin que le des rutas. |
 | Terminar | «Cerramos la sesión» | Anota en `STATUS.md` lo hecho, quita los pasos completados, añade los nuevos y propone commit y push. |
-| Cambiar de chat o de equipo a medias | «Sigo en otro chat» | Deja un relevo con el punto exacto en que queda el trabajo. El siguiente chat lo recibe al retomar. |
+| Cambiar de chat o de equipo a medias | «Sigo en otro chat» | Deja un relevo con el punto exacto en que queda el trabajo. El siguiente chat lo recibe al retomar. En Claude Code, si la conversación se compacta sin relevo, el hub deja uno automático con git y lo último que pidió el usuario. |
 | Repasar | «¿Qué hice esta semana?» | Sesiones anotadas y commits sin anotar de todos los proyectos. |
 
 En Claude Code existen además `/proyectos`, `/retomar <proyecto>`, `/cerrar` y `/relevo`.
@@ -274,7 +274,7 @@ lib/hub.mjs           núcleo: escaneo, avisos, git, STATUS.md, GitHub, segurida
 lib/clientes.mjs      clientes de IA y registro del servidor en cada uno
 lib/resumen.mjs       respuestas breves, mapa del proyecto, consumo y sincronización de la configuración
 lib/instalacion.mjs   extras de Claude Code y comprobación de la instalación
-hooks/                hooks SessionStart y Stop de Claude Code
+hooks/                hooks SessionStart, Stop y PreCompact de Claude Code
 skills/               procedimientos de proyectos, retomar, cerrar y relevo (skills y prompts MCP)
 templates/            plantillas de las fichas
 test/                 tests (npm test)

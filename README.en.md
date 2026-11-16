@@ -52,22 +52,22 @@ Everything runs on your machine. No account, no server, no telemetry.
 | Resuming | “Let's resume my-shop” | `git fetch`, warnings, a brief of the status files and the next step. |
 | Meanwhile | “How did I do login in my-shop?” | The AI searches your notes and code in other projects. |
 | Finishing | “Let's close the session” | Logs what was done in `STATUS.md` and offers to commit and push. |
-| Switching chat or computer mid-task | “I'll continue in another chat” | Leaves a handoff with the exact point where the work stopped. |
+| Switching chat or computer mid-task | “I'll continue in another chat” | Leaves a handoff with the exact point where the work stopped. In Claude Code, if the conversation is compacted without one, the hub writes an automatic handoff. |
 | Reviewing | “What did I do this week?” | Logged sessions and unlogged commits across all projects. |
 
 ## Built to spend few tokens
 
 Everything a tool returns takes up conversation context, so the server answers with the minimum and gives detail only on request.
 
-- **Brief context.** Resuming a project returns the next action, warnings, status, steps and last session. The full `STATUS.md`, the git log or the context file are separate requests.
+- **Brief context.** Resuming a project returns the next action (in full), warnings, status, steps and last session. Long parts are trimmed and the text says the full version is in `STATUS.md`, so saving tokens never leaves the AI without context. The git log or the context file are separate requests.
 - **Overview as a table.** One line per project instead of an object with twenty fields.
 - **Project map.** `get_project_map` summarises the repo structure so the AI does not explore blindly.
 - **Notes before code.** `search` looks first in decisions, known issues and past sessions.
-- **Bounded reads.** Files are read by line range and searches return a few matches per project.
-- **Status files on a budget.** The hub warns when a `STATUS.md` exceeds about 1,500 tokens and moves old sessions to `HISTORY.md`.
+- **Bounded reads.** Files are read by line range or, in Markdown, by section (`seccion`), and searches return a few matches per project.
+- **Status files on a budget.** When a `STATUS.md` exceeds about 1,500 tokens, old sessions move to `HISTORY.md` (always keeping the last 2). The hub also warns when the context file (`CLAUDE.md`, loaded in full every session) exceeds ~1,200 tokens.
 - **Measured.** `projecthub uso` shows the tokens each tool has returned, and the tests enforce limits.
 
-On the author's 23 projects, the overview went from about 13,500 tokens to 1,300, and resuming a project from 2,100 on average to 400.
+On the author's 23 projects, the overview went from about 13,500 tokens to 1,300, and resuming a project from 2,100 on average to about 310.
 
 ## Several computers and chats
 
