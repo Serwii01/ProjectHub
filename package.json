@@ -1,6 +1,6 @@
 {
-  "name": "projecthub",
-  "version": "2.0.0",
+  "name": "projecthub-selu",
+  "version": "2.1.0",
   "description": "Tus proyectos y dónde los dejaste, al alcance de cualquier IA: servidor MCP, CLI y dashboard local",
   "type": "module",
   "bin": {
@@ -16,7 +16,8 @@
     "mcp-server.mjs",
     "dashboard.mjs",
     "instalar.mjs",
-    "scan.mjs"
+    "scan.mjs",
+    "README.en.md"
   ],
   "scripts": {
     "scan": "node scan.mjs",
@@ -24,12 +25,24 @@
     "mcp": "node mcp-server.mjs",
     "instalar": "node instalar.mjs",
     "doctor": "node bin/projecthub.mjs doctor",
-    "test": "node --test"
+    "test": "node --test",
+    "prepublishOnly": "npm test"
   },
   "engines": {
     "node": ">=20"
   },
-  "keywords": ["mcp", "model-context-protocol", "ai", "claude", "cursor", "codex", "gemini", "projects", "git", "dashboard"],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "claude",
+    "cursor",
+    "codex",
+    "gemini",
+    "projects",
+    "git",
+    "dashboard"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Serwii01/ProjectHub.git"

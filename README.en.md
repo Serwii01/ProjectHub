@@ -15,9 +15,11 @@ It has two goals: **spend fewer tokens** and **let you carry on in another chat 
 Requirements: **Git** and **Node.js 20+**.
 
 ```bash
-npm install -g github:Serwii01/ProjectHub
+npm install -g projecthub-selu
 projecthub instalar --idioma en
 ```
+
+The package is `projecthub-selu`; the command is `projecthub`. Open the dashboard from any terminal with `projecthub dashboard` (`--puerto N` for another port).
 
 The installer creates `~/.projecthub`, registers the MCP server in every AI client it finds on the machine (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Antigravity, Codex CLI), and scans your repos. It backs up every file it changes to `~/.projecthub/backups`. Restart your AI client afterwards and ask it “what projects do I have?”.
 

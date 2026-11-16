@@ -107,7 +107,7 @@ if (!loadConfig().github?.user) {
 
 console.log(`
 Listo. Reinicia tu cliente de IA (o abre una sesión nueva) para que cargue el servidor MCP.
-  - Dashboard:  projecthub dashboard     (o npm run dashboard en esta carpeta)
+  - Dashboard:  projecthub dashboard     (--puerto N para otro puerto)
   - En la IA:   «¿qué proyectos tengo?», «retomemos <proyecto>», «cerramos la sesión»
   - En Claude Code también: /proyectos, /retomar <proyecto>, /cerrar, /relevo
   - Varios equipos: projecthub sync --remote <url de un repo privado>

@@ -46,9 +46,11 @@ En los proyectos del autor, el panorama pasó de unos 13.500 tokens a 1.300, y r
 Requisitos: **Git** y **Node.js 20 o superior**.
 
 ```bash
-npm install -g github:Serwii01/ProjectHub
+npm install -g projecthub-selu
 projecthub instalar
 ```
+
+El paquete se llama `projecthub-selu`; el comando, `projecthub`. Para actualizar, `npm install -g projecthub-selu` y otra vez `projecthub instalar`.
 
 O desde el código, si quieres modificarlo:
 
@@ -57,6 +59,7 @@ git clone https://github.com/Serwii01/ProjectHub.git
 cd ProjectHub
 npm ci        # instala las versiones exactas de package-lock.json, sin cambiarlo
 npm run instalar
+npm link      # opcional: el comando projecthub en la terminal, apuntando a esta carpeta
 ```
 
 El instalador:
@@ -163,7 +166,7 @@ Cada proyecto llega con una lista de avisos, y cada aviso con la instrucción ex
 
 ```text
 projecthub instalar     Prepara este equipo (se puede repetir)
-projecthub dashboard    Abre el dashboard en http://localhost:4310
+projecthub dashboard    Levanta el dashboard y lo abre en http://localhost:4310 (--puerto N, --no-open)
 projecthub proyectos    Tabla con el estado de todos los proyectos (--json)
 projecthub informe      Qué se ha hecho en los últimos días (--dias N)
 projecthub sync         Sincroniza la configuración entre tus equipos
@@ -175,7 +178,7 @@ projecthub mcp          Arranca el servidor MCP (lo ejecutan los clientes)
 
 ## El dashboard
 
-`projecthub dashboard` abre una página local con una tarjeta por proyecto: descripción, prioridad, stack, actividad, estado git y siguiente paso. Desde cada tarjeta se abre el proyecto en VS Code, la terminal, el explorador o GitHub, y se copia la petición para retomarlo con la IA. El panel de detalle permite marcar y añadir pasos y cambiar la prioridad. También lista los repos de GitHub sin clonar, con un botón para clonarlos.
+`projecthub dashboard` levanta el dashboard desde cualquier terminal y abre una página local (si ya está en marcha, solo abre el navegador) con una tarjeta por proyecto: descripción, prioridad, stack, actividad, estado git y siguiente paso. Desde cada tarjeta se abre el proyecto en VS Code, la terminal, el explorador o GitHub, y se copia la petición para retomarlo con la IA. El panel de detalle permite marcar y añadir pasos y cambiar la prioridad. También lista los repos de GitHub sin clonar, con un botón para clonarlos.
 
 Arriba avisa si hay proyectos con trabajo sin bajar o con trabajo sin subir en otro equipo. El botón **Sincronizar** enseña qué va a hacer y, si lo confirmas, baja lo que hay por bajar y sube lo que está sin subir, solo en avance rápido: las ramas divergidas y los proyectos con cambios sin commit no los toca y te dice por qué.
 

@@ -50,5 +50,8 @@ Es un proyecto público (MIT) pensado para que lo instale cualquiera. El código
 npm ci && npm run instalar        # en un equipo nuevo, o tras cambiar skills/ o las reglas globales
 npm test                          # todos los tests
 npm run doctor                    # estado de la instalación
-npm run dashboard                 # abrir el dashboard
+npm run dashboard                 # abrir el dashboard (instalado: projecthub dashboard)
+npm link                          # el comando projecthub apuntando a esta carpeta
 ```
+
+Publicar en npm (paquete `projecthub-selu`, comando `projecthub`): subir `version` en package.json y package-lock.json, `npm pack --dry-run` para revisar el contenido y `npm publish` con la sesión de npm del usuario (`prepublishOnly` pasa los tests). Lo hace el usuario o la IA con su confirmación.

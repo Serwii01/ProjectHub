@@ -18,7 +18,8 @@ Uso: projecthub <orden> [opciones]
                  --clientes a,b | todos | ninguno    --roots dir1,dir2
                  --github usuario                    --sin-extras
   mcp          Arranca el servidor MCP por stdio (lo que ejecutan los clientes de IA)
-  dashboard    Abre el dashboard web local (http://localhost:4310). --no-open para no abrir el navegador
+  dashboard    Levanta el dashboard web local y lo abre en el navegador (http://localhost:4310).
+                 --puerto N    --no-open (no abre el navegador)
   proyectos    Tabla con el estado de todos los proyectos. --json para el registro completo
   informe      Qué se ha hecho en los últimos días. --dias N (por defecto 7)
   sync         Sincroniza la configuración entre tus equipos. La primera vez: --remote <url de un repo privado>

@@ -82,7 +82,7 @@ test("upsertToml reemplaza solo la tabla del hub en el config de Codex", () => {
 
 test("serverEntry usa la ruta del hub, o npx si corre desde su caché", () => {
   assert.deepEqual(serverEntry({ hub: "C:\\code\\ProjectHub", node: "C:\\node\\node.exe" }), { command: "C:/node/node.exe", args: ["C:/code/ProjectHub/mcp-server.mjs"] });
-  assert.deepEqual(serverEntry({ hub: "/home/u/.npm/_npx/ab12/node_modules/projecthub", platform: "linux" }), { command: "npx", args: ["-y", "projecthub", "mcp"] });
+  assert.deepEqual(serverEntry({ hub: "/home/u/.npm/_npx/ab12/node_modules/projecthub-selu", platform: "linux" }), { command: "npx", args: ["-y", "projecthub-selu", "mcp"] });
   assert.equal(serverEntry({ hub: "C:\\x\\_npx\\ab\\node_modules\\projecthub", platform: "win32" }).command, "cmd");
 });
 
@@ -269,4 +269,13 @@ test("el servidor MCP arranca y responde por stdio con herramientas y prompts", 
     await client.close();
     borrar(datos);
   }
+});
+
+test("versionMenor: un equipo va por detrás si su versión es menor (instalado con npm, sin commit)", async () => {
+  const { versionMenor } = await import("../lib/instalacion.mjs");
+  assert.ok(versionMenor("2.0.0", "2.1.0"));
+  assert.ok(versionMenor("2.9.9", "10.0.0"));
+  assert.ok(!versionMenor("2.1.0", "2.1.0"));
+  assert.ok(!versionMenor("3.0.0", "2.1.0"));
+  assert.ok(versionMenor(undefined, "2.1.0"));
 });

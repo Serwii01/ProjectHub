@@ -10,7 +10,6 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - [ ] Activar la sincronización entre equipos: crear un repo privado vacío y ejecutar `projecthub sync --remote <url>` en clase y en casa; poner nombre a cada equipo con `projecthub instalar --equipo`
 - [ ] Acortar los STATUS.md de cinearchive, adminscinearchive y roam, que pasan del presupuesto de 1.500 tokens
 - [ ] Traducir al inglés la CLI, el dashboard, los avisos y las descripciones de las herramientas
-- [ ] Publicar el paquete en npm como `projecthub` (hace falta cuenta de npm; hoy se instala desde GitHub)
 - [ ] Borrar la rama local `version-2`, ya fusionada en main
 - [ ] En el otro equipo: `git pull`, `npm ci`, `npm run instalar` y reiniciar el cliente de IA
 - [ ] Informe semanal: crear una tarea programada (viernes 14:00) que llame a `work_report` con 7 días; la creación la bloqueó el control de permisos
@@ -19,6 +18,7 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - [ ] Abrir Claude Desktop y VS Code y comprobar que `project-hub` aparece (Desktop se volvió a registrar el 16 nov)
 - [ ] Comprobar en una sesión real que al compactar aparece `.projecthub/relevo.md` y que tras compactar Claude lo recibe del hook `SessionStart`
 - [ ] Recortar el CLAUDE.md de ProjectHub (~1.850 tokens) a menos de 1.200, pasando a docs/ lo que no haga falta en cada sesión
+- [ ] Publicar `projecthub-selu` 2.1.0 en npm: `npm login` (lo hace el usuario) y `npm publish`; después probar `npm install -g projecthub-selu` en el otro equipo
 
 ## Última sesión
 
@@ -31,6 +31,8 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - `read_project_file` con `seccion`: lee un solo apartado de un Markdown (vale en los dos idiomas de STATUS.md). El resumen breve lo sugiere cuando corta algo.
 - `update_status` mantiene la ficha en presupuesto: pasa más sesiones a `HISTORY.md` si hace falta, dejando siempre las 2 últimas.
 - Hook `PreCompact`: antes de compactar deja un relevo automático con git y lo último que pidió el usuario (sacado del transcript); no pisa uno de `/relevo`. El hook `Stop` recuerda también los commits sin subir, una vez por sesión. 59 tests; reinstalado.
+- Paquete npm preparado como `projecthub-selu` 2.1.0 (el comando sigue siendo `projecthub`; «projecthub» choca con «project-hub»): `prepublishOnly` con los tests, README.en.md incluido y npx registrado con el nombre del paquete. Probado instalado desde el tarball en una carpeta temporal.
+- `projecthub dashboard --puerto N`; `npm link` en este equipo para tener `projecthub` en la terminal. Los equipos instalados con npm se comparan por versión para el aviso de equipo atrasado.
 
 ### 2026-11-12
 - Menos tokens fijos: instrucciones del servidor ~400→170, definiciones de herramientas ~3.500→1.600, bloque global ~420→145 y skills ~1.200→~340, todo con test de máximo.

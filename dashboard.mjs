@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Dashboard web local del ProjectHub: http://localhost:4310
-// Uso: node dashboard.mjs [--open]   (--open abre el navegador)
+// Uso: node dashboard.mjs [--open] [--puerto N]   (--open abre el navegador; también vale PORT=N)
 
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,8 @@ import {
 } from "./lib/hub.mjs";
 import { syncData } from "./lib/resumen.mjs";
 
-const PORT = Number(process.env.PORT || 4310);
+const iPuerto = process.argv.indexOf("--puerto");
+const PORT = Number((iPuerto !== -1 && process.argv[iPuerto + 1]) || process.env.PORT || 4310);
 const HOST = "127.0.0.1";
 
 // Escanear cuesta varios segundos (muchas llamadas a git): las peticiones seguidas comparten resultado
