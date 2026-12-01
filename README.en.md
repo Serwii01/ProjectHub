@@ -103,6 +103,14 @@ From then on, when you resume a project on one computer the AI warns you if anot
 
 The server **never commits, pushes, pulls or deletes anything in your projects**. The AI does that with its own tools, asking you first. The two exceptions are explicit: `projecthub sync` for the hub's own configuration folder, and the dashboard's **Sincronizar** button, which you press and confirm.
 
+### Task-focused development
+
+- Use `get_project_context({project, tarea})` with a task ID or topic to see the next step, blockers, up to three candidate references, and available validation scripts. Task context reads local Git data by default. For the project overview and general context, pass `actualizar: false` for local-only results.
+- Use `search({query, en: "todo"})` for references across code, tests, docs, notes and commits. Narrow results with `project`, `ruta` or `tipo` (`codigo`, `prueba`, `doc`, `nota` or `commit`).
+- Create or edit tasks with `update_status({project, tarea: {id, titulo, estado, criterios, siguiente, depende_de}})`. Tasks live in each repo's `.projecthub/tareas.json`. Dependencies use `ProjectName/task-id`. Use `list_projects({tareas: true})` for the board and its blockers.
+- Attach GitHub URLs as `tarea.issue` and `tarea.pr`. In task context, `github: "actualizar"` reads GitHub and `github: "cache"` shows the last saved result. GitHub evidence and local task status are tracked independently.
+- Record test outcomes with `pruebas: [{comando, resultado}]` on a handoff or a status update. Use `ok`, `fallo` or `omitida` for the reported outcome. `work_report({tareas: true})` summarizes recorded sessions, merges in cache and current blockers.
+
 ## Security
 
 - Blocked files: `.env` (except `.env.example`), keys (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`), `node_modules/`, `vendor/`, `.git/`.

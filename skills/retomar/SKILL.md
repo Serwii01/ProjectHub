@@ -6,6 +6,7 @@ description: Retoma un proyecto del usuario donde se quedó (relevo, STATUS.md, 
 # /retomar <proyecto>
 
 1. **Estado.** Si el contexto ya trae «ProjectHub: …» de este proyecto (lo pone el hook al abrir la sesión), úsalo y no lo pidas otra vez. Si no, `get_project_context` (con `contexto: true` si la sesión no está en la carpeta del proyecto). Sin nombre, `list_projects` y pregunta cuál. Si es ambiguo, pregunta; no elijas tú.
+   Si el usuario indicó una tarea, pasa su ID o tema como `tarea` y revisa primero las referencias candidatas.
 2. **Avisos.** Cumple su `accion`, el primero manda. Con commits por bajar, propón `git pull` y espera: después vuelve a pedir el estado.
 3. **Carpeta.** Si la sesión no está en la del proyecto, muévela allí si tu cliente puede.
 4. **Responde**, en el idioma del usuario y sin relleno:

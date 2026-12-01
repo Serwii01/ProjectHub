@@ -113,6 +113,16 @@ Para cualquier otro cliente, añade esto a su configuración MCP:
 
 El servidor lleva dentro todo lo que la IA necesita saber: sus instrucciones, los avisos de cada proyecto y cuatro *prompts* (`proyectos`, `retomar`, `cerrar`, `relevo`) con el procedimiento completo. No depende de las reglas ni de las skills de ningún cliente.
 
+### Programar y coordinar tareas desde el MCP
+
+- **Retomar una tarea.** `get_project_context({project, tarea})` acepta su ID o un tema en texto. Resume el siguiente paso, los bloqueos, hasta tres referencias candidatas y los comandos de validación declarados en los scripts conocidos. Con `tarea`, la consulta Git es local por defecto. En el contexto general y en `list_projects`, usa `actualizar: false` para consultar solo los datos locales.
+- **Encontrar evidencia.** `search({query, en: "todo"})` combina código, pruebas, documentación, notas y commits. Puedes acotar con `project`, `ruta` y `tipo` (`codigo`, `prueba`, `doc`, `nota` o `commit`). Devuelve hasta seis referencias por defecto con su ubicación y un extracto. `en: "notas"` y `en: "codigo"` mantienen su formato habitual.
+- **Gestionar dependencias.** `update_status({project, tarea})` crea o actualiza una tarea por `id`. El título es obligatorio al crearla. Puedes indicar `estado`, `prioridad`, `siguiente`, `criterios` y `depende_de`, con referencias como `ProjectHub/registro-mcp`. Los estados son `pendiente`, `en_curso`, `bloqueada`, `en_revision` y `hecha`. Las tareas se guardan en `.projecthub/tareas.json` de cada repo. `list_projects({tareas: true})` muestra el trabajo disponible y el motivo de los bloqueos.
+- **Seguir un PR o una incidencia.** Guarda los enlaces de GitHub en `tarea.pr` y `tarea.issue`. En el contexto de la tarea, `github: "actualizar"` consulta la API de lectura y `github: "cache"` usa la última consulta guardada. La tarea local conserva su estado y los enlaces aportan el estado remoto, las revisiones visibles y el CI del commit del PR. Para repos privados se usa el `githubToken` de `local.json`, con permisos de lectura para los datos consultados.
+- **Cerrar o pasar el trabajo.** `save_handoff` acepta el ID de la tarea y su siguiente paso. Tanto el relevo como `update_status` admiten `pruebas` como una lista de objetos con `comando` y `resultado` (`ok`, `fallo` u `omitida`). El MCP registra el resultado aportado por el cliente. `work_report({tareas: true})` resume sesiones anotadas, fusiones confirmadas en caché y bloqueos activos.
+
+Por ejemplo, crea `landingProjectHub/guia` con `depende_de: ["ProjectHub/registro-mcp"]`. Aparecerá bloqueada hasta que `ProjectHub/registro-mcp` figure como `hecha`. Un PR fusionado aporta evidencia sobre su revisión y CI. La finalización de la tarea se registra explícitamente.
+
 ## Uso diario
 
 | Momento | Qué decir | Qué pasa |

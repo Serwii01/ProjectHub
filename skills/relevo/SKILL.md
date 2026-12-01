@@ -10,6 +10,7 @@ description: Deja anotado el trabajo a medias para seguirlo en otro chat o equip
    - `siguiente`: un solo paso inmediato y concreto (archivo, función o comando).
    - `hecho`: lo terminado, probado o descartado, con su porqué.
    - `notas`: lo que costó averiguar y no se ve en el código.
+   Incluye `tarea` si tiene ID y `pruebas` si hay resultados que ayuden a continuar.
    Sin código ni salidas de comandos: di dónde están. La fecha, el equipo, la rama y los archivos sin commit los añade la herramienta.
 2. **Cómo seguir**: en otro chat de este equipo basta «retomemos <proyecto>». Para otro equipo hay que subir el relevo y lo que esté sin commit: propón commit (en `wip/<tema>` si no es para la rama principal) y push, solo si lo confirma.
 
