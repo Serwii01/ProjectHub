@@ -1,6 +1,6 @@
 {
   "name": "projecthub-selu",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Tus proyectos y dónde los dejaste, al alcance de cualquier IA: servidor MCP, CLI y dashboard local",
   "type": "module",
   "bin": {
