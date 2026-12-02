@@ -3,7 +3,7 @@
 > Lo mantiene Claude con `/cerrar`. Es la memoria de trabajo: dónde se quedó y qué viene después.
 
 ## Estado actual
-Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de tokens: 9 herramientas, contexto breve en texto con topes (lo que se corta dice dónde está entero), skills y reglas globales mínimas, avisos del propio hub y hook de inicio de medio segundo. Instalada en el equipo de clase; falta actualizar el otro equipo. La sincronización entre equipos (`projecthub sync`) sigue sin activar.
+Versión 2.2.0 publicada en npm (`projecthub-selu`) y en GitHub con CI verde en Ubuntu, Windows y macOS. Funciona en cualquier cliente MCP; en Codex, Gemini CLI, Antigravity y Windsurf instala además reglas y, donde se puede, hook de inicio. Dashboard con vistas de proyectos, tareas, actividad e instalación. La web (repo `landingProjectHub`, Vercel: projecthub-selu.vercel.app) toma sus cifras de `npm run medir`.
 
 ## Siguientes pasos
 - [ ] Confirmar las prioridades de roam, drogedex, cinearchive, drogedex-nave, drogedex-beton y ProjectHub, y ocultar el repo antiguo `PlanifyPlus` (JavaFX) de la lista de no clonados
@@ -17,10 +17,17 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - [ ] Comprobar en una sesión real que el hook `Stop` recuerda `/cerrar` cuando hay commits sin anotar
 - [ ] Abrir Claude Desktop y VS Code y comprobar que `project-hub` aparece (Desktop se volvió a registrar el 16 nov)
 - [ ] Comprobar en una sesión real que al compactar aparece `.projecthub/relevo.md` y que tras compactar Claude lo recibe del hook `SessionStart`
-- [ ] Recortar el CLAUDE.md de ProjectHub (~1.850 tokens) a menos de 1.200, pasando a docs/ lo que no haga falta en cada sesión
-- [ ] En el otro equipo: `npm install -g projecthub-selu` y `projecthub instalar` (o, si se usa desde el código, `git pull`, `npm ci`, `npm run instalar` y `npm link`)
+- [ ] En cada equipo: `npm.cmd install -g projecthub-selu@2.2.0 --prefer-online`, `projecthub instalar` y reiniciar la IA; en Codex, marcar el hook como de confianza en `/hooks`
+- [ ] Comprobar en Codex y Gemini CLI reales que el hook de inicio inyecta «ProjectHub: …» y que las reglas globales se leen
 
 ## Última sesión
+
+### 2026-12-02
+- Fuera de Claude Code: reglas y hook de inicio para Codex, Gemini CLI, Antigravity y Windsurf (Cursor, a mano) y recurso MCP `projecthub://{proyecto}/estado`
+- Dashboard renovado: vistas Tareas, Actividad (consumo e informe) e Instalación, tema claro/oscuro, atajos; los TODO pasan a la pestaña Tareas (solo comentarios, sin «todo» en español) y las tarjetas se alinean con subgrid
+- Web (landingProjectHub) rediseñada en ES/EN con páginas propias, cifras de `npm run medir -- --web`, página de clientes y de dashboard; adaptable de 320 a 1440 px y desplegada en Vercel
+- CI en macOS arreglada: regex de TODO sin `\b` y bloqueo huérfano portable; test de sync con `--git-dir` (safe.bareRepository=explicit)
+- projecthub-selu 2.2.0 publicado en npm; CLAUDE.md recortado a ~1.160 tokens con docs/arquitectura.md
 
 ### 2026-11-16
 - Contexto breve con topes sin perder contexto: «Ahora», avisos y reglas enteros; estado a 450 caracteres, pasos a 150 y 3 puntos de la última sesión, con una línea que dice que el texto entero está en STATUS.md. Las reglas ya no repiten su texto como acción. roam 705→450 tokens, media ~355→~310.
@@ -34,13 +41,6 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - Paquete npm preparado como `projecthub-selu` 2.1.0 (el comando sigue siendo `projecthub`; «projecthub» choca con «project-hub»): `prepublishOnly` con los tests, README.en.md incluido y npx registrado con el nombre del paquete. Probado instalado desde el tarball en una carpeta temporal.
 - `projecthub dashboard --puerto N`; `npm link` en este equipo para tener `projecthub` en la terminal. Los equipos instalados con npm se comparan por versión para el aviso de equipo atrasado.
 - Publicado en npm `projecthub-selu` 2.1.0 (cuenta selusevi, verificación en dos pasos con llave de acceso). Comprobado instalándolo desde el registro en una carpeta temporal.
-
-### 2026-11-12
-- Menos tokens fijos: instrucciones del servidor ~400→170, definiciones de herramientas ~3.500→1.600, bloque global ~420→145 y skills ~1.200→~340, todo con test de máximo.
-- De 14 a 9 herramientas: `git_summary`, `list_project_files`, `search_notes`/`search_projects`, `set_project_info` y `hub_health` pasan a opciones de `get_project_context` (detalle), `get_project_map` (path), `search` (en), `update_status` (prioridad, descripcion) y avisos del hub.
-- Contexto breve en texto (`briefText`): primero los avisos o «Ahora», 3 pasos, estado cortado; media de 525→354 tokens. El hook `SessionStart` da el mismo texto y `/retomar` no lo repite. `update_status` y `save_handoff` responden en 2–4 líneas.
-- Avisos del hub: `hub_desactualizado` (servidor más viejo que su código) y `hub_sin_instalar`; cada equipo anota su versión del hub y `doctor`/`list_projects` avisan de equipos atrasados. `projecthub uso` enseña el coste fijo.
-- Documentación con `npm ci`. CI comprobado en verde en Linux, Windows y macOS (Node 20 y 22). 53 tests; reinstalado en este equipo.
 
 ## Decisiones
 - Las fichas viven dentro de cada repo (no en el hub) para que viajen con él por GitHub entre equipos.
@@ -57,6 +57,8 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - El relevo vive en `.projecthub/relevo.md` dentro del repo y no en STATUS.md, para que guardarlo no haga pasar por anotados los commits pendientes.
 - El contexto breve es texto, no JSON: el primer aviso o la línea «Ahora» dicen qué hacer, sin campo `siguienteAccion` aparte.
 - Paquete npm `projecthub-selu` («projecthub» choca con «project-hub»); el comando sigue siendo `projecthub`. Publicar: subir versión y `npm publish` desde la cuenta del usuario.
+- En la terminal de este equipo, `npm` no corre por la política de scripts de PowerShell: usar `npm.cmd`
+- Las regex de `git grep -E` no pueden usar `\b` (el ERE de macOS no lo admite)
 
 ## Problemas conocidos
 - El repo es público. `hub.config.json` (lista de proyectos, sin rutas ni tokens) ya no se versiona, pero sigue en el historial de git.
@@ -66,3 +68,4 @@ Versión 2.0 en GitHub (`Serwii01/ProjectHub`, MIT), con dos rondas de ahorro de
 - Los hooks solo actúan si la sesión está en la carpeta del proyecto; desde otra carpeta quedan las reglas globales y los avisos del MCP.
 - Sin verificar en real: la sincronización entre los dos equipos, el botón «Sincronizar» sobre repos reales, y las rutas de configuración de Cursor, Windsurf, Codex y Antigravity (salen de su documentación).
 - El inglés es parcial: solo las fichas y el README.
+- Sin verificar en clientes reales los hooks de Codex y Gemini (solo probados con un HOME temporal)
