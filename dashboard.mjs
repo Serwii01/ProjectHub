@@ -5,12 +5,16 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import {
   HUB, scanProjects, findProject, getContext, toggleStep, addStep, loadConfig, saveConfig,
   remoteOnlyProjects, cloneProject, hideRepo, fetchProjects, syncPlan, runSyncPlan,
 } from "./lib/hub.mjs";
-import { syncData } from "./lib/resumen.mjs";
+import { syncData, usageDaily, usageReport } from "./lib/resumen.mjs";
+import { estadoClientes, hubHealth, reglasTexto } from "./lib/instalacion.mjs";
+import { listTasks, taskBoard } from "./lib/tareas.mjs";
+import { linkedGitHub } from "./lib/github.mjs";
+import { workReport } from "./lib/hub.mjs";
 
 const iPuerto = process.argv.indexOf("--puerto");
 const PORT = Number((iPuerto !== -1 && process.argv[iPuerto + 1]) || process.env.PORT || 4310);
@@ -87,6 +91,25 @@ async function api(req, res, url) {
       const config = await syncData().catch((e) => ({ activo: true, ok: false, error: e.message }));
       return json(res, 200, { resultados, omitidos, config });
     }
+  }
+
+  // Vistas de solo lectura: tareas de todos los proyectos, informe, consumo e instalación
+  if (req.method === "GET" && resource === "tareas") {
+    const { tareas } = listTasks(taskBoard(), { detail: true, limit: 500 });
+    // Estado de PR e issues: solo lo que ya está en caché, para no esperar a GitHub
+    const gh = await linkedGitHub(tareas, "cache").catch(() => new Map());
+    return json(res, 200, tareas.map((t) => ({ ...t, github: Object.fromEntries([t.issue, t.pr].filter(Boolean).map((u) => [u, gh.get(u) ?? null])) })));
+  }
+  if (req.method === "GET" && resource === "informe") {
+    const dias = Math.min(Math.max(Number(url.searchParams.get("dias")) || 7, 1), 90);
+    return json(res, 200, workReport({ dias, projects: proyectos().projects }));
+  }
+  if (req.method === "GET" && resource === "uso") return json(res, 200, { herramientas: usageReport(), dias: usageDaily({ dias: 14 }) });
+  if (req.method === "GET" && resource === "salud") return json(res, 200, { ...hubHealth(), clientes: estadoClientes(), reglas: reglasTexto() });
+  // Volver a instalar: lo mismo que `projecthub instalar`, con copia de seguridad de cada archivo que toca
+  if (req.method === "POST" && resource === "instalar") {
+    const salida = await new Promise((ok) => execFile(process.execPath, [join(HUB, "instalar.mjs")], { timeout: 120_000 }, (err, out, errOut) => ok({ ok: !err, salida: String(out) + String(errOut || "") })));
+    return json(res, 200, salida);
   }
 
   // Repos de GitHub no clonados en este equipo

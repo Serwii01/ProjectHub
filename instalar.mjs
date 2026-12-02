@@ -4,6 +4,7 @@
 //  2. registra el servidor MCP "project-hub" en los clientes de IA que encuentre
 //     (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Antigravity, Codex)
 //  3. si está Claude Code, instala además sus extras: skills, reglas globales y hooks
+//     en los demás: reglas globales (Codex, Gemini CLI, Antigravity, Windsurf) y hook de inicio (Codex, Gemini CLI)
 //  4. escanea los proyectos
 // Antes de modificar un archivo de otro programa hace una copia en ~/.projecthub/backups.
 // Se puede repetir sin problema.
@@ -14,13 +15,13 @@
 //   --github user    cuenta de GitHub de la que listar repos no clonados
 //   --equipo nombre  cómo se llama este equipo en los avisos a tus otros equipos (por defecto, el nombre del sistema)
 //   --idioma es|en   idioma de las fichas STATUS.md que se creen a partir de ahora (por defecto es)
-//   --sin-extras     no instalar skills, reglas globales ni hooks de Claude Code
+//   --sin-extras     no instalar skills, reglas globales ni hooks (en ningún cliente)
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { dataDir, ensureData, equipoActual, loadConfig, loadLocal, saveConfig, saveLocal, scanProjects, VERSION } from "./lib/hub.mjs";
 import { backup, clientes, detectados, registrar, serverEntry, snippetManual } from "./lib/clientes.mjs";
-import { claudeDir, globalBlock, globalFile, hubPath as hub, mergeHooks, renderSkill, settingsFile, skillNames, upsertBlock } from "./lib/instalacion.mjs";
+import { claudeDir, globalBlock, globalFile, hubPath as hub, mergeHooks, mergeSessionHook, reglasBlock, reglasTexto, renderSkill, settingsFile, skillNames, tieneSessionHook, upsertBlock } from "./lib/instalacion.mjs";
 
 const toPosix = (p) => p.replace(/\\/g, "/");
 const ok = (msg) => console.log(`  ✓ ${msg}`);
@@ -85,6 +86,36 @@ if (conClaude) {
   const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
   writeFileSync(settingsFile, JSON.stringify(mergeHooks(settings), null, 2) + "\n");
   ok("hooks SessionStart, Stop y PreCompact en ~/.claude/settings.json");
+}
+
+// 3b. Extras de los demás clientes: reglas globales y hook de inicio, para que la IA pida el estado sola
+if (!process.argv.includes("--sin-extras")) {
+  const hechas = new Set();
+  for (const c of elegidos.filter((c) => c.id !== "claude-code")) {
+    if (c.reglas && !hechas.has(c.reglas)) {
+      hechas.add(c.reglas);
+      backup(c.reglas);
+      mkdirSync(dirname(c.reglas), { recursive: true });
+      writeFileSync(c.reglas, upsertBlock(existsSync(c.reglas) ? readFileSync(c.reglas, "utf8") : "", reglasBlock()));
+      ok(`reglas del hub en ${toPosix(c.reglas)} (${c.nombre})`);
+    }
+    if (c.hook) {
+      try {
+        const actual = existsSync(c.hook.file) ? readFileSync(c.hook.file, "utf8") : "";
+        const config = actual.trim() ? JSON.parse(actual) : {};
+        if (!tieneSessionHook(config)) {
+          backup(c.hook.file);
+          mkdirSync(dirname(c.hook.file), { recursive: true });
+          writeFileSync(c.hook.file, JSON.stringify(mergeSessionHook(config, c.hook), null, 2) + "\n");
+        }
+        ok(`hook de inicio en ${c.nombre}`);
+        if (c.hook.confiar) aviso(c.hook.confiar);
+      } catch (e) {
+        aviso(`${c.nombre}: no se pudo leer ${toPosix(c.hook.file)} (${e.message}); el hook de inicio no se ha instalado.`);
+      }
+    }
+    if (c.reglasManual) aviso(`${c.nombre} no guarda sus reglas en un archivo. Pega esto en ${c.reglasManual}:\n${reglasTexto()}`);
+  }
 }
 
 // 4. Primer escaneo

@@ -21,7 +21,7 @@ projecthub instalar --idioma en
 
 The package is `projecthub-selu`; the command is `projecthub`. Open the dashboard from any terminal with `projecthub dashboard` (`--puerto N` for another port).
 
-The installer creates `~/.projecthub`, registers the MCP server in every AI client it finds on the machine (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Antigravity, Codex CLI), and scans your repos. It backs up every file it changes to `~/.projecthub/backups`. Restart your AI client afterwards and ask it “what projects do I have?”.
+The installer creates `~/.projecthub`, registers the MCP server in every AI client it finds on the machine (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Antigravity, Codex CLI), adds global rules where the client has a rules file (Claude Code, Codex, Gemini CLI, Antigravity, Windsurf) and a session-start hook where it supports one (Claude Code, Codex, Gemini CLI), and scans your repos. It backs up every file it changes to `~/.projecthub/backups`. Restart your AI client afterwards and ask it “what projects do I have?”.
 
 | Option | What it does |
 |---|---|
@@ -30,7 +30,7 @@ The installer creates `~/.projecthub`, registers the MCP server in every AI clie
 | `--clientes a,b` | Register only in those clients (`todos` = all, `ninguno` = none). |
 | `--equipo name` | What this computer is called in warnings shown on your other computers. |
 | `--idioma en` | Create new `STATUS.md` files in English. |
-| `--sin-extras` | Skip the Claude Code extras (skills, global rules, hooks). |
+| `--sin-extras` | MCP server only: no skills, global rules or hooks in any client. |
 
 For any other MCP client:
 

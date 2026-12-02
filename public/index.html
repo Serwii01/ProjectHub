@@ -1,35 +1,96 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>try { const t = localStorage.getItem("ph-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ProjectHub</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M9 11h14M9 16h14M9 21h9' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
 <style>
+  /* Mismos colores que la web de ProjectHub: oscuro por defecto, claro con el botón de tema (se recuerda) */
   :root {
-    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
-    --text: #15181d; --muted: #646b76; --faint: #9aa1ab;
-    --accent: #4f46e5; --accent-soft: #eef0ff; --accent-text: #3f37c9;
-    --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
-    --danger: #b91c1c; --danger-soft: #fdecec; --idle: #8b929c;
-    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
-    --shadow-lg: 0 12px 40px rgba(16,24,40,.18);
+    --bg: #0c0d10; --surface: #14171d; --surface-2: #1b1f27; --border: #262b35;
+    --text: #eceef2; --muted: #aab0bc; --faint: #737b89;
+    --accent: #ff6b3d; --accent-soft: rgba(255,107,61,.13); --accent-text: #ff9470; --on-accent: #1a0a04;
+    --ok: #4cc287; --ok-soft: rgba(76,194,135,.13); --warn: #e7b04a; --warn-soft: rgba(231,176,74,.13);
+    --danger: #f2716a; --danger-soft: rgba(242,113,106,.13); --idle: #5b6372; --info: #7aa2ff;
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -18px rgba(0,0,0,.8);
+    --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.85);
     --radius: 12px;
+    --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f1f1ee; --border: #e2e2dd;
+    --text: #15171b; --muted: #4b505b; --faint: #7a808c;
+    --accent: #e4572e; --accent-soft: rgba(228,87,46,.1); --accent-text: #c2421c; --on-accent: #fff;
+    --ok: #24804f; --ok-soft: rgba(36,128,79,.1); --warn: #a8700a; --warn-soft: rgba(168,112,10,.1);
+    --danger: #c0392b; --danger-soft: rgba(192,57,43,.09); --idle: #b5b8bf; --info: #3d63c9;
+    --shadow: 0 1px 0 rgba(0,0,0,.03), 0 12px 30px -20px rgba(20,20,30,.25);
+    --shadow-lg: 0 24px 60px -20px rgba(20,20,30,.35);
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e1013; --surface: #171a1f; --surface-2: #1e2228; --border: #2a2f37;
-      --text: #e8eaed; --muted: #a0a7b2; --faint: #6c7480;
-      --accent: #818cf8; --accent-soft: #23264a; --accent-text: #a5b0ff;
-      --ok: #4ade80; --ok-soft: #12291b; --warn: #fbbf24; --warn-soft: #2e2410;
-      --danger: #f87171; --danger-soft: #2f1414; --idle: #6c7480;
-      --shadow: 0 1px 2px rgba(0,0,0,.3); --shadow-lg: 0 12px 40px rgba(0,0,0,.5);
-      color-scheme: dark;
-    }
-  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Vistas */
+  .views { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .views button { border: 0; background: none; color: var(--muted); padding: 5px 11px; border-radius: 7px; font-weight: 500; font-size: 13px; }
+  .views button:hover { color: var(--text); }
+  .views button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .views kbd { font: 10px var(--mono); color: var(--faint); margin-left: 5px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+  .panel > h2 { font-size: 15px; margin: 0 0 4px; }
+  .panel > .hint { margin: 0 0 14px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cols > .panel { margin-bottom: 0; }
+  /* Gráficas */
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 10px; }
+  .bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; }
+  .bars .b i { display: block; width: 100%; max-width: 34px; background: var(--accent); border-radius: 4px 4px 1px 1px; min-height: 2px; }
+  .bars .b.zero i { background: var(--border); }
+  .bars .b span { font: 10px var(--mono); color: var(--faint); white-space: nowrap; }
+  .hbars { display: flex; flex-direction: column; gap: 9px; }
+  .hbar { display: grid; grid-template-columns: 150px 1fr 70px; gap: 10px; align-items: center; font-size: 13px; }
+  .hbar .name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbar .track { background: var(--surface-2); border-radius: 4px; height: 10px; overflow: hidden; }
+  .hbar .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .hbar .v { font: 12px var(--mono); color: var(--muted); text-align: right; }
+  /* Tareas */
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: start; }
+  .col { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; min-height: 80px; }
+  .col > .h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); margin: 2px 4px 10px; display: flex; justify-content: space-between; }
+  .task { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+  .task .k { font: 11px var(--mono); color: var(--faint); }
+  .task .t { font-weight: 600; margin: 2px 0 4px; }
+  .task .s { color: var(--muted); }
+  .task .blk { color: var(--danger); font-size: 12px; margin-top: 4px; }
+  .task .gh { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .task a { color: var(--accent-text); text-decoration: none; }
+  /* Informe */
+  .report-day { border-left: 2px solid var(--border); padding: 0 0 12px 14px; margin-left: 4px; position: relative; }
+  .report-day::before { content: ""; position: absolute; left: -5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .report-day .d { font: 12px var(--mono); color: var(--faint); }
+  .report-day ul { margin: 4px 0 0; padding-left: 18px; }
+  /* Instalación */
+  .ctable { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ctable th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .ctable td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .ctable tr.off td { color: var(--faint); }
+  .yes { color: var(--ok); font-weight: 600; } .no { color: var(--danger); font-weight: 600; } .na { color: var(--faint); }
+  .help { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,6,8,.55); z-index: 30; }
+  .help .panel { width: min(420px, calc(100% - 32px)); }
+  .help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0 0; font-size: 13px; }
+  .help dt { font-family: var(--mono); color: var(--accent-text); }
+  .card.kfocus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .views + .search { margin-left: auto; }
+  @media (max-width: 1100px) {
+    .views kbd, header .kbd { display: none; }
+    .search { flex: 1 1 140px; }
+    #refresh .lbl, #syncAll .lbl { display: none; }
+  }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 48px; }
@@ -47,7 +108,7 @@
 
   .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-weight: 500; white-space: nowrap; transition: background .12s, border-color .12s; }
   .btn:hover { background: var(--surface-2); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
   .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
@@ -96,7 +157,7 @@
   .meta { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
   .dot.fresh { background: var(--ok); } .dot.mid { background: var(--warn); } .dot.old { background: var(--idle); }
-  .branch { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .branch { font-family: var(--mono); font-size: 12px; }
   .badges { display: flex; gap: 6px; flex-wrap: wrap; }
   .badge { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 6px; }
   .badge.warn { background: var(--warn-soft); color: var(--warn); }
@@ -121,7 +182,7 @@
   .d-title { display: flex; align-items: center; gap: 10px; }
   .d-title h2 { margin: 0; font-size: 20px; }
   .d-title .close { margin-left: auto; }
-  .d-path { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--faint); margin: 2px 0 12px; word-break: break-all; }
+  .d-path { font-family: var(--mono); font-size: 12px; color: var(--faint); margin: 2px 0 12px; word-break: break-all; }
   .d-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
   .tabs { display: flex; gap: 2px; }
   .tab { padding: 8px 12px; border: 0; background: none; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 500; }
@@ -143,11 +204,11 @@
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
   .field select, .field input { padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
   .field input { width: 340px; max-width: 100%; }
-  pre, code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  pre, code { font-family: var(--mono); font-size: 12.5px; }
   pre { background: var(--surface-2); border-radius: 9px; padding: 12px; overflow-x: auto; margin: 0; white-space: pre-wrap; }
   .log { list-style: none; padding: 0; margin: 0; }
   .log li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-  .log .h { font-family: ui-monospace, Consolas, monospace; color: var(--accent-text); font-size: 12px; }
+  .log .h { font-family: var(--mono); color: var(--accent-text); font-size: 12px; }
   .log .d { color: var(--faint); white-space: nowrap; font-size: 12px; }
   .md h1, .md h2, .md h3 { font-size: 15px; margin: 18px 0 6px; }
   .md h1 { font-size: 17px; margin-top: 0; }
@@ -206,6 +267,11 @@
     .brand { margin-right: 0; }
     .search { flex: 1 1 auto; }
     #refresh .lbl, #syncAll .lbl { display: none; }
+    .cols, .board { grid-template-columns: 1fr; }
+    .views kbd { display: none; }
+    header .wrap { flex-wrap: wrap; }
+    .views { order: 5; width: 100%; overflow-x: auto; }
+    .hbar { grid-template-columns: 100px 1fr 60px; }
   }
 </style>
 </head>
@@ -213,9 +279,15 @@
 <header>
   <div class="wrap">
     <div class="brand">
-      <div class="logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+      <div class="logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="var(--on-accent)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
       <span>ProjectHub</span>
     </div>
+    <nav class="views" aria-label="Vistas">
+      <button data-view="proyectos" class="active">Proyectos<kbd>1</kbd></button>
+      <button data-view="tareas">Tareas<kbd>2</kbd></button>
+      <button data-view="actividad">Actividad<kbd>3</kbd></button>
+      <button data-view="instalacion">Instalación<kbd>4</kbd></button>
+    </nav>
     <label class="search">
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6"/><path d="m11 11 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input id="q" placeholder="Buscar proyecto, tecnología…" autocomplete="off">
@@ -229,10 +301,41 @@
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5 2.5v9m0 0L2.5 9M5 11.5 7.5 9M11 13.5v-9m0 0L8.5 7M11 4.5 13.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">Sincronizar</span>
     </button>
+    <button class="btn ghost" id="theme" title="Tema claro u oscuro (t)" aria-label="Cambiar tema">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.5v11A5.5 5.5 0 0 0 8 2.5Z" fill="currentColor"/></svg>
+    </button>
+    <button class="btn ghost" id="helpBtn" title="Atajos de teclado (?)" aria-label="Atajos de teclado">?</button>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="v-tareas" hidden>
+  <h1>Tareas</h1>
+  <p class="sub">Las de <code>.projecthub/tareas.json</code> de cada proyecto. Las crea y actualiza tu IA con <code>update_status</code>; el estado de PR e issues es el último consultado.</p>
+  <div id="tareas"></div>
+</main>
+
+<main class="wrap" id="v-actividad" hidden>
+  <h1>Actividad</h1>
+  <p class="sub">Qué se ha hecho y cuánto contexto ha gastado tu IA en el hub.</p>
+  <div class="cols">
+    <section class="panel"><h2>Tokens devueltos por el hub</h2><p class="hint">Últimos 14 días, todas las herramientas. Aproximado: 1 token cada 4 caracteres.</p><div id="usoDias"></div></section>
+    <section class="panel"><h2>Por herramienta</h2><p class="hint">Total desde que se registra, con la media por llamada.</p><div id="usoTools"></div></section>
+  </div>
+  <section class="panel" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:15px">Informe de trabajo</h2>
+      <select id="dias" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30">Últimos 30 días</option></select></div>
+    <p class="hint" id="informeSub"></p>
+    <div id="informe"></div>
+  </section>
+</main>
+
+<main class="wrap" id="v-instalacion" hidden>
+  <h1>Instalación</h1>
+  <p class="sub" id="saludSub">Comprobando…</p>
+  <div id="salud"></div>
+</main>
+
+<main class="wrap" id="v-proyectos">
   <h1 id="greeting">Mis proyectos</h1>
   <p class="sub" id="updated">Cargando…</p>
 
@@ -255,6 +358,20 @@
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true"></aside>
 <div class="toast" id="toast"></div>
+<div class="help" id="help" hidden>
+  <div class="panel" role="dialog" aria-label="Atajos de teclado">
+    <h2>Atajos de teclado</h2>
+    <dl>
+      <dt>1 2 3 4</dt><dd>Proyectos, Tareas, Actividad, Instalación</dd>
+      <dt>/</dt><dd>Buscar</dd>
+      <dt>j / k</dt><dd>Siguiente / anterior proyecto</dd>
+      <dt>Intro</dt><dd>Abrir el proyecto</dd>
+      <dt>r</dt><dd>Copiar «retomar» del proyecto marcado</dd>
+      <dt>t</dt><dd>Tema claro u oscuro</dd>
+      <dt>Esc</dt><dd>Cerrar</dd>
+    </dl>
+  </div>
+</div>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -500,7 +617,11 @@ function section(md, name) {
 
 function renderDrawer() {
   const { project: p, contextMd, contextFile, statusMd, git, todos, avisos, siguienteAccion } = state.detail;
-  const tabs = [["resumen", "Resumen"], ["git", "Git"], ["docs", contextFile || "Contexto"], ["todos", `TODOs${todos.length ? ` (${todos.length})` : ""}`]];
+  const propias = (state.tareas || []).filter((t) => t.proyecto === p.name);
+  // Tareas = las de tareas.json más los comentarios TODO/FIXME/HACK del código
+  const pendientes = propias.length + todos.length;
+  const tabs = [["resumen", "Resumen"], ["tareas", `Tareas${pendientes ? ` (${pendientes})` : ""}`], ["git", "Git"], ["docs", contextFile || "Contexto"]];
+  if (state.tab === "todos") state.tab = "tareas";
   $("#drawer").innerHTML = `
     <div class="d-head">
       <div class="d-title">
@@ -518,10 +639,21 @@ function renderDrawer() {
       </div>
       <div class="tabs">${tabs.map(([id, l]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-tab="${id}">${l}</button>`).join("")}</div>
     </div>
-    <div class="d-body">${tabBody(state.tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAccion })}</div>`;
+    <div class="d-body">${state.tab === "tareas" ? tareasProyecto(p, propias, todos) : tabBody(state.tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAccion, relevo: state.detail.relevo })}</div>`;
 }
 
-// Los mismos avisos que recibe Claude. La ficha desactualizada tiene su propio recuadro.
+function tareasProyecto(p, propias, todos) {
+  const lista = propias.length
+    ? `<div class="section"><div class="h">Tareas</div>${propias.map(taskCard).join("")}</div>`
+    : `<div class="section"><div class="h">Tareas</div><p class="hint">Sin tareas abiertas. Las crea tu IA cuando se lo pides («crea una tarea en ${esc(p.name)} para…»), con prioridad, dependencias y su PR o issue de GitHub. Para algo rápido, añade un paso en <b>Resumen</b>.</p>
+       <button class="btn sm" data-copy="Crea una tarea en ${esc(p.name)} para ">${ICON.claude} Copiar petición</button></div>`;
+  const codigo = todos.length
+    ? `<div class="section"><div class="h">Comentarios en el código</div><ul class="log">${todos.map((t) => { const [f, l, ...rest] = t.split(":"); return `<li><span class="h">${esc(f)}:${esc(l)}</span><span>${esc(rest.join(":").trim())}</span></li>`; }).join("")}</ul></div>`
+    : `<div class="section"><div class="h">Comentarios en el código</div><p class="hint">Ningún <code>TODO</code>, <code>FIXME</code> ni <code>HACK</code> en comentarios.</p></div>`;
+  return lista + codigo;
+}
+
+// Los mismos avisos que recibe tu IA. La ficha desactualizada tiene su propio recuadro.
 function avisosHtml(avisos, siguienteAccion) {
   const lista = avisos.filter((a) => a.codigo !== "ficha_desactualizada");
   return `
@@ -529,7 +661,12 @@ function avisosHtml(avisos, siguienteAccion) {
     ${lista.length ? `<div class="section"><div class="h">Avisos</div><ul class="avisos">${lista.map((a) => `<li class="${esc(a.nivel)}"><strong>${inlineMd(a.mensaje)}</strong>${a.accion !== a.mensaje ? `<span>${inlineMd(a.accion)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}`;
 }
 
-function tabBody(tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAccion }) {
+function tabBody(tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAccion, relevo }) {
+  if (tab === "resumen" && relevo) {
+    // El relevo manda: es trabajo a medias más reciente que la ficha
+    const resto = tabBody("resumen", { p, contextMd, statusMd, git, todos, avisos, siguienteAccion });
+    return `<div class="section stale"><div class="h">Relevo pendiente</div><p>Un chat dejó trabajo a medias. Tu IA lo leerá al retomar; se borra al cerrar la sesión.</p><div class="md">${md(relevo.replace(/^# .*\n/, ""))}</div></div>${resto}`;
+  }
   if (tab === "resumen") {
     if (!statusMd) return `${avisosHtml(avisos, siguienteAccion)}<p class="hint">Dile a tu IA <code>Retomemos el proyecto ${esc(p.name)}</code>: te ofrecerá crear su ficha analizando el repo.</p>`;
     const steps = parseSteps(statusMd);
@@ -539,7 +676,7 @@ function tabBody(tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAcc
     const stale = p.statusStale ? `
       <div class="section stale">
         <div class="h">⚠ Ficha desactualizada</div>
-        <p>Después de la última vez que se guardó <code>STATUS.md</code> (${fecha(p.statusUpdatedAt)}) hay <strong>${p.unloggedCount} ${p.unloggedCount === 1 ? "commit" : "commits"}</strong> que no aparecen en «Última sesión». Seguramente se trabajó sin hacer <code>/cerrar</code>.</p>
+        <p>Después de la última vez que se guardó <code>STATUS.md</code> (${fecha(p.statusUpdatedAt)}) hay <strong>${p.unloggedCount} ${p.unloggedCount === 1 ? "commit" : "commits"}</strong> que no aparecen en «Última sesión». Seguramente se trabajó sin cerrar la sesión con la IA («cerramos la sesión» o <code>/cerrar</code>).</p>
         <ul class="log">${p.unloggedCommits.slice(0, 8).map((c) => `<li><span class="h">${esc(c.hash)}</span><span class="d">${fecha(c.at)}</span><span>${esc(c.message)}</span></li>`).join("")}</ul>
         ${p.unloggedCount > 8 ? `<p class="hint">…y ${p.unloggedCount - 8} más (pestaña Git).</p>` : ""}
         <button class="btn sm primary" data-copy="Pon al día el STATUS.md de ${esc(p.name)} con los commits que faltan">${ICON.claude} Copiar petición para la IA</button>
@@ -574,7 +711,6 @@ function tabBody(tab, { p, contextMd, statusMd, git, todos, avisos, siguienteAcc
       <div class="section"><div class="h">Ramas</div><pre>${esc(git.branches)}</pre></div>`;
   }
   if (tab === "docs") return contextMd ? `<div class="md">${md(contextMd)}</div>` : `<p class="hint">Sin archivo de contexto (AGENTS.md o CLAUDE.md).</p>`;
-  if (tab === "todos") return todos.length ? `<pre>${esc(todos.join("\n"))}</pre>` : `<p class="hint">No hay TODO ni FIXME en el código.</p>`;
 }
 
 // Markdown mínimo: títulos, listas, código, tablas, citas, negrita, enlaces
@@ -717,11 +853,154 @@ async function syncAll() {
 $("#syncAll").addEventListener("click", syncAll);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-sync]")) syncAll(); });
 
-// Refresca solo al volver a la pestaña (p. ej. después de trabajar con Claude)
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+// ---------- Vistas: tareas, actividad e instalación ----------
+const fmt = (n) => Number(n).toLocaleString("es-ES");
+const ESTADOS = [["lista", "Listas"], ["en_curso", "En curso"], ["en_revision", "En revisión"], ["bloqueada", "Bloqueadas"]];
+const colDe = (t) => t.bloqueos.length ? "bloqueada" : t.estado === "pendiente" ? "lista" : t.estado;
+
+function taskCard(t) {
+  const gh = Object.entries(t.github || {}).map(([url, s]) => {
+    const tipo = /\/pull\//.test(url) ? "PR" : "issue";
+    const num = url.match(/\/(\d+)$/)?.[1];
+    const txt = s?.estado ? `${tipo} #${num} · ${s.estado}${s.ci ? ` · ${s.ci}` : ""}` : `${tipo} #${num}`;
+    const cls = s?.estado === "fusionado" || s?.estado === "cerrado" ? "ok" : s?.error ? "warn" : "";
+    return `<a class="badge ${cls}" href="${esc(url)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+  }).join("");
+  return `<div class="task">
+    <div class="k">${esc(t.key)} · ${esc(t.prioridad)}</div>
+    <div class="t">${inlineMd(t.titulo)}</div>
+    ${t.siguiente && !t.bloqueos.length ? `<div class="s">→ ${inlineMd(t.siguiente)}</div>` : ""}
+    ${t.bloqueos.map((b) => `<div class="blk">${esc(b)}</div>`).join("")}
+    ${gh ? `<div class="gh">${gh}</div>` : ""}
+  </div>`;
+}
+
+async function loadTareas() {
+  try { state.tareas = await api("tareas"); } catch (e) { state.tareasError = e.message; state.tareas = []; }
+}
+async function renderTareas() {
+  await loadTareas();
+  const el = $("#tareas");
+  if (state.tareasError) { el.innerHTML = `<p class="hint">No se pudieron leer las tareas: ${esc(state.tareasError)}</p>`; return; }
+  if (!state.tareas.length) { el.innerHTML = `<div class="panel"><h2>Sin tareas abiertas</h2><p class="hint" style="margin:0">Pídele a tu IA que cree una: «crea una tarea en ${esc(state.projects[0]?.name || "mi-proyecto")} para…». Puede tener dependencias entre proyectos y enlazar un issue o un PR de GitHub.</p></div>`; return; }
+  el.innerHTML = `<div class="board">${ESTADOS.map(([id, l]) => {
+    const ts = state.tareas.filter((t) => colDe(t) === id);
+    return `<div class="col"><div class="h"><span>${l}</span><span>${ts.length}</span></div>${ts.map(taskCard).join("") || `<p class="hint" style="margin:4px">—</p>`}</div>`;
+  }).join("")}</div>`;
+}
+
+async function renderActividad() {
+  const dias = $("#dias").value;
+  // El consumo llega al momento; el informe puede tardar (lee las fichas de todos los proyectos): se pinta cada uno al llegar
+  if (!$("#informe").innerHTML) $("#informe").innerHTML = `<p class="hint">Leyendo las fichas…</p>`;
+  await Promise.all([api("uso").then(pintarUso, () => {}), api("informe?dias=" + dias).then(pintarInforme, (e) => { $("#informe").innerHTML = `<p class="hint">No se pudo generar: ${esc(e.message)}</p>`; })]);
+}
+function pintarUso(uso) {
+  {
+    const max = Math.max(1, ...uso.dias.map((d) => d.tokens));
+    const total = uso.dias.reduce((s, d) => s + d.tokens, 0);
+    $("#usoDias").innerHTML = `<div class="bars">${uso.dias.map((d) => `<div class="b ${d.tokens ? "" : "zero"}" title="${esc(d.fecha)}: ${fmt(d.tokens)} tokens"><i style="height:${Math.max(1, d.tokens / max * 100)}%"></i><span>${d.fecha.slice(8)}</span></div>`).join("")}</div><p class="hint" style="margin:10px 0 0">${fmt(total)} tokens en 14 días${total ? "" : " (o aún no hay datos: se registran desde esta versión)"}.</p>`;
+    const tmax = Math.max(1, ...uso.herramientas.map((h) => h.tokens));
+    $("#usoTools").innerHTML = uso.herramientas.length ? `<div class="hbars">${uso.herramientas.map((h) => `<div class="hbar" title="${h.llamadas} llamadas · media ${fmt(h.media)} · máx. ${fmt(h.max)}"><span class="name">${esc(h.tool)}</span><span class="track"><i style="width:${h.tokens / tmax * 100}%"></i></span><span class="v">${fmt(h.tokens)}</span></div>`).join("")}</div>` : `<p class="hint">Aún no hay datos: se registran cuando una IA usa el hub.</p>`;
+  }
+}
+function pintarInforme(informe) {
+  {
+    $("#informeSub").textContent = `Del ${informe.desde} al ${informe.hasta} · ${informe.diasConSesion} ${informe.diasConSesion === 1 ? "día" : "días"} con sesión anotada · ${informe.proyectos.length} ${informe.proyectos.length === 1 ? "proyecto" : "proyectos"}`;
+    $("#informe").innerHTML = informe.proyectos.length ? informe.proyectos.map((p) => `
+      <div class="section"><div class="h">${esc(p.project)}</div>
+        ${p.sesiones.map((s) => `<div class="report-day"><span class="d">${esc(s.fecha)}</span><ul>${s.puntos.map((x) => `<li>${inlineMd(x)}</li>`).join("")}</ul></div>`).join("")}
+        ${p.commitsSinAnotar ? `<div class="report-day"><span class="d">sin anotar en STATUS.md</span><ul>${p.commitsSinAnotar.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
+      </div>`).join("") : `<p class="hint">No hay sesiones anotadas en este periodo.</p>`;
+  }
+}
+
+async function renderSalud() {
+  const s = await api("salud").catch((e) => ({ error: e.message }));
+  if (s.error) { $("#saludSub").textContent = "No se pudo comprobar: " + s.error; return; }
+  $("#saludSub").textContent = `ProjectHub ${s.version} · código ${s.codigo} · datos en ${s.datos}`;
+  const si = (v) => v === null || v === undefined ? `<span class="na">—</span>` : v ? `<span class="yes">sí</span>` : `<span class="no">no</span>`;
+  const filas = s.clientes.map((c) => `<tr class="${c.detectado ? "" : "off"}"><td><b>${esc(c.nombre)}</b>${c.nota && c.hook ? `<div class="hint">${esc(c.nota)}</div>` : ""}</td><td>${c.detectado ? "sí" : "no instalado"}</td><td>${c.detectado ? si(c.registrado) : "—"}</td><td>${c.detectado ? (c.reglasManual ? `<span class="na">a mano</span>` : si(c.reglas)) : "—"}</td><td>${c.detectado ? si(c.hook) : "—"}</td></tr>`).join("");
+  const manual = s.clientes.filter((c) => c.detectado && c.reglasManual);
+  $("#salud").innerHTML = `
+    <section class="panel">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:15px">${s.ok ? "Todo en orden" : `${s.problemas.length} ${s.problemas.length === 1 ? "cosa que revisar" : "cosas que revisar"}`}</h2>
+        <button class="btn sm primary" id="reinstalar">Volver a instalar</button></div>
+      ${s.problemas.length ? `<ul class="avisos" style="margin-top:12px">${s.problemas.map((p) => `<li class="medio"><strong>${inlineMd(p.mensaje)}</strong><span>${inlineMd(p.accion)}</span></li>`).join("")}</ul>` : `<p class="hint" style="margin:8px 0 0">El servidor está registrado en tus clientes y los extras están al día.</p>`}
+      <p class="hint" style="margin:12px 0 0">Sincronización entre equipos: ${esc(s.sync)}.</p>
+      <pre id="instalarSalida" hidden style="margin-top:12px"></pre>
+    </section>
+    <section class="panel">
+      <h2>Clientes de IA</h2>
+      <p class="hint">El servidor MCP funciona en todos. Las reglas y el hook de inicio hacen que la IA pida el estado del proyecto sin que se lo digas.</p>
+      <div style="overflow-x:auto"><table class="ctable"><tr><th>Cliente</th><th>Detectado</th><th>Servidor MCP</th><th>Reglas</th><th>Hook de inicio</th></tr>${filas}</table></div>
+    </section>
+    ${manual.length ? `<section class="panel"><h2>Reglas para pegar a mano</h2><p class="hint">${manual.map((c) => `${esc(c.nombre)}: ${esc(c.reglasManual)}`).join(" · ")}</p><pre>${esc(s.reglas)}</pre><button class="btn sm" style="margin-top:10px" data-copy="${esc(s.reglas)}">Copiar</button></section>` : ""}`;
+  $("#reinstalar").addEventListener("click", async (e) => {
+    if (!confirm("Se vuelve a registrar el servidor y a instalar reglas y hooks en los clientes detectados, con copia de seguridad de cada archivo que se toque. ¿Continuar?")) return;
+    e.target.disabled = true; e.target.textContent = "Instalando…";
+    try {
+      const r = await send("instalar", "POST");
+      toast(r.ok ? "Instalado. Reinicia tu cliente de IA." : "La instalación dio un error");
+      await renderSalud();
+      const out = $("#instalarSalida"); out.hidden = false; out.textContent = r.salida.trim();
+    } catch (err) { toast(err.message); e.target.disabled = false; e.target.textContent = "Volver a instalar"; }
+  });
+}
+
+const VISTAS = ["proyectos", "tareas", "actividad", "instalacion"];
+function setView(v, { push = true } = {}) {
+  if (!VISTAS.includes(v)) v = "proyectos";
+  state.view = v;
+  for (const id of VISTAS) $("#v-" + id).hidden = id !== v;
+  document.querySelectorAll(".views button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  if (push && location.hash !== "#" + v) history.replaceState(null, "", v === "proyectos" ? location.pathname : "#" + v);
+  if (v === "tareas") renderTareas();
+  if (v === "actividad") renderActividad();
+  if (v === "instalacion") renderSalud();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
+window.addEventListener("hashchange", () => setView(location.hash.slice(1) || "proyectos", { push: false }));
+$("#dias").addEventListener("change", renderActividad);
+
+function toggleTheme() {
+  const actual = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const nuevo = actual === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = nuevo;
+  try { localStorage.setItem("ph-theme", nuevo); } catch {}
+}
+$("#theme").addEventListener("click", toggleTheme);
+$("#helpBtn").addEventListener("click", () => { $("#help").hidden = false; });
+$("#help").addEventListener("click", (e) => { if (e.target.id === "help") $("#help").hidden = true; });
+
+// Atajos: solo fuera de los campos de texto
+document.addEventListener("keydown", (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") $("#help").hidden = true;
+  if (e.key === "?") { $("#help").hidden = !$("#help").hidden; return; }
+  if (/^[1-4]$/.test(e.key)) { closeDrawer(); setView(VISTAS[Number(e.key) - 1]); return; }
+  if (e.key === "t") return toggleTheme();
+  if (state.view !== "proyectos" || state.open) return;
+  const cards = [...document.querySelectorAll("#grid .card")];
+  if (!cards.length) return;
+  const i = cards.findIndex((c) => c.classList.contains("kfocus"));
+  if (e.key === "j" || e.key === "k") {
+    const n = i === -1 ? 0 : Math.min(Math.max(i + (e.key === "j" ? 1 : -1), 0), cards.length - 1);
+    cards.forEach((c) => c.classList.remove("kfocus"));
+    cards[n].classList.add("kfocus");
+    cards[n].focus();
+    cards[n].scrollIntoView({ block: "nearest" });
+  }
+  if (e.key === "r" && i !== -1) copy(`Retomemos el proyecto ${cards[i].dataset.detail}`, "Copiado «retomar» — pégalo en tu IA");
+});
+
+// Refresca solo al volver a la pestaña (p. ej. después de trabajar con la IA)
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); if (state.view !== "proyectos") setView(state.view, { push: false }); } });
 
 load();
 loadRemote();
+loadTareas();
+setView(location.hash.slice(1) || "proyectos", { push: false });
 </script>
 </body>
 </html>

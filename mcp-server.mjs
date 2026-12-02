@@ -7,7 +7,7 @@
 // Las instrucciones y las definiciones de las herramientas van en cada conversación: por eso son pocas
 // herramientas, con descripciones cortas (hay un test con su máximo de tokens).
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import {
@@ -148,7 +148,7 @@ tool(
   "get_project_context",
   {
     title: "Contexto de un proyecto",
-    description: "Retoma un proyecto. tarea enfoca el resumen y busca referencias locales.",
+    description: "Retoma un proyecto. contexto=true si la sesión no está en su carpeta. detalle: git o completo (caro). tarea enfoca el resumen.",
     inputSchema: {
       project: projectArg,
       contexto: z.boolean().optional().describe("Añade ruta y contexto"),
@@ -216,7 +216,7 @@ tool(
   "search",
   {
     title: "Buscar",
-    description: "Busca notas, código o referencias mixtas (todo).",
+    description: "Busca notas (por defecto, lo barato), código o todo.",
     inputSchema: {
       query: z.string(),
       en: z.enum(["notas", "codigo", "todo"]).optional(),
@@ -301,8 +301,8 @@ tool(
     description: "Deja el punto de reanudación, cambios y pruebas registradas para otro chat.",
     inputSchema: {
       project: projectArg,
-      haciendo: z.string(),
-      siguiente: z.string(),
+      haciendo: z.string().describe("Qué y en qué punto quedó, para quien no vio el chat"),
+      siguiente: z.string().describe("Paso inmediato concreto"),
       hecho: z.array(z.string()).optional(),
       notas: z.string().optional(),
       tarea: z.string().regex(/^[a-z0-9][a-z0-9-]{0,47}$/).optional(),
@@ -365,5 +365,22 @@ prompt(
 );
 prompt("cerrar", "Cerrar la sesión de trabajo", {}, () => "Cerramos la sesión de trabajo. Guarda el progreso siguiendo este procedimiento.");
 prompt("relevo", "Dejar un relevo para otro chat o equipo", {}, () => "Voy a seguir en otro chat o en otro equipo. Deja un relevo siguiendo este procedimiento.");
+
+// Recursos: el estado de cada proyecto para adjuntarlo a mano en los clientes que lo permiten (sin gastar una llamada).
+// Mismo texto que get_project_context breve, sin fetch para que sea instantáneo.
+server.registerResource(
+  "estado",
+  new ResourceTemplate("projecthub://{proyecto}/estado", {
+    list: () => ({ resources: indexedProjects().map((p) => ({ uri: `projecthub://${encodeURIComponent(p.name)}/estado`, name: `${p.name} · estado` })) }),
+    complete: { proyecto: (v) => indexedProjects().map((p) => p.name).filter((n) => n.toLowerCase().startsWith(String(v ?? "").toLowerCase())) },
+  }),
+  { title: "Estado de un proyecto", description: "Dónde se quedó, avisos y siguiente paso", mimeType: "text/plain" },
+  (uri, { proyecto }) => {
+    const [entry] = indexedProjects(decodeURIComponent(String(proyecto)));
+    const text = briefText(briefContext(findProject(entry.name)), { avisosHub: delHub() });
+    recordUsage("recurso:estado", text);
+    return { contents: [{ uri: uri.href, mimeType: "text/plain", text }] };
+  },
+);
 
 await server.connect(new StdioServerTransport());

@@ -209,3 +209,45 @@ test("mergeHooks conserva hooks ajenos y no duplica los suyos", () => {
   assert.equal(dos.hooks.SessionStart.length, 1);
   assert.equal(dos.hooks.Stop[0].hooks[0].command, "echo fin");
 });
+
+test("todos: solo comentarios TODO/FIXME/HACK en mayúsculas, no «todo» en español ni la documentación", async () => {
+  const { todos } = await import("../lib/hub.mjs");
+  const { execFileSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "hub-test-"));
+  try {
+    execFileSync("git", ["init", "--quiet", dir]);
+    writeFileSync(join(dir, "app.js"), "// TODO: validar el formulario\nconst todo = 1; // todo listo\n/* FIXME fuga de memoria */\n");
+    writeFileSync(join(dir, "run.py"), "# HACK: temporal\nprint('todo bien')\n");
+    writeFileSync(join(dir, "README.md"), "<!-- TODO: documentar -->\nTODO el proyecto\n");
+    const hits = todos({ name: "x", path: dir });
+    assert.deepEqual(hits.map((h) => h.split(":").slice(0, 2).join(":")).sort(), ["app.js:1", "app.js:3", "run.py:1"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("mergeSessionHook: hook de inicio para Codex y Gemini sin pisar lo ajeno", async () => {
+  const { mergeSessionHook, tieneSessionHook } = await import("../lib/instalacion.mjs");
+  const ajeno = { matcher: "startup", hooks: [{ type: "command", command: "echo hola" }] };
+  const base = { mcpServers: { x: {} }, hooks: { SessionStart: [ajeno], AfterAgent: [ajeno] } };
+  assert.equal(tieneSessionHook(base), false);
+  const una = mergeSessionHook(base, { timeout: 15000 });
+  const dos = mergeSessionHook(una, { timeout: 15000 });
+  assert.ok(tieneSessionHook(dos));
+  assert.deepEqual(dos.mcpServers, { x: {} });
+  assert.deepEqual(dos.hooks.AfterAgent, [ajeno]);
+  assert.equal(dos.hooks.SessionStart.length, 2);
+  assert.equal(dos.hooks.SessionStart[1].hooks[0].timeout, 15000);
+  assert.equal(mergeSessionHook({}, { timeout: 15 }).hooks.SessionStart.length, 1);
+});
+
+test("clientes: reglas y hook solo donde el cliente los admite", async () => {
+  const { clientes } = await import("../lib/clientes.mjs");
+  const c = Object.fromEntries(clientes({ home: "/h", platform: "linux" }).map((x) => [x.id, x]));
+  assert.match(c.codex.reglas.replace(/\\/g, "/"), /\/h\/\.codex\/AGENTS\.md$/);
+  assert.equal(c.gemini.reglas, c.antigravity.reglas);
+  assert.equal(c.codex.hook.timeout, 15);
+  assert.equal(c.gemini.hook.timeout, 15000);
+  assert.ok(!c["claude-desktop"].reglas && !c["claude-desktop"].hook);
+  assert.ok(c.cursor.reglasManual);
+});

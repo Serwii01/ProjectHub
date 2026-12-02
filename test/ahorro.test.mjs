@@ -11,7 +11,7 @@ import {
   CONTEXT_BUDGET, STATUS_BUDGET, autoHandoff, clearHandoff, pedidosDelTranscript, recordatoriosFin, computeAvisos, fetchReciente, findProject, getContext, origenDe, lintStatus, loadOtherMachines, pendingElsewhere,
   readHandoff, readProjectFile, readStatus, saveHandoff, saveMachineState, scanProjects, searchProjects, updateStatus,
 } from "../lib/hub.mjs";
-import { approxTokens, briefContext, briefText, projectMap, projectsTable, recomendado, recordUsage, syncData, syncSetup, usageReport } from "../lib/resumen.mjs";
+import { approxTokens, briefContext, briefText, projectMap, projectsTable, recomendado, recordUsage, syncData, syncSetup, usageDaily, usageReport } from "../lib/resumen.mjs";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "hub-ahorro-"));
 const borrar = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
@@ -359,6 +359,10 @@ test("el consumo de cada herramienta queda registrado", async () => {
       { tool: "get_project_context", llamadas: 2, tokens: 300, media: 150, max: 200 },
       { tool: "list_projects", llamadas: 1, tokens: 10, media: 10, max: 10 },
     ]);
+    // Por día, para la gráfica del dashboard: hoy suma todo y los días sin uso salen a cero
+    const dias = usageDaily({ dias: 3 });
+    assert.deepEqual(dias.map((d) => d.tokens), [0, 0, 310]);
+    assert.equal(dias[2].fecha, new Date().toLocaleDateString("sv-SE"));
   });
 });
 
@@ -371,6 +375,10 @@ test("lo que se paga en cada conversación o en cada /comando cabe en su presupu
   }
   // El bloque de ~/.claude/CLAUDE.md va en todas las conversaciones de Claude Code, también fuera de los proyectos
   assert.ok(approxTokens(globalBlock()) < 160, `el bloque global ocupa ~${approxTokens(globalBlock())} tokens`);
+  // Las reglas de Codex, Gemini o Windsurf también van en todas sus conversaciones, y no hablan de un cliente concreto
+  const { reglasBlock } = await import("../lib/instalacion.mjs");
+  assert.ok(approxTokens(reglasBlock()) < 130, `las reglas de otros clientes ocupan ~${approxTokens(reglasBlock())} tokens`);
+  assert.doesNotMatch(reglasBlock(), /Claude/);
 });
 
 test("el hub avisa de sí mismo: servidor viejo y pull del propio hub", async () => {

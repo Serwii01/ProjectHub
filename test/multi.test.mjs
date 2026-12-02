@@ -242,6 +242,13 @@ test("el servidor MCP arranca y responde por stdio con herramientas y prompts", 
     assert.ok(!ctx.includes("npm run dev"));
     assert.match(await llamar("get_project_context", { project: "mi", contexto: true }), /--- AGENTS\.md ---[\s\S]*npm run dev/);
     assert.match(JSON.parse(await llamar("get_project_context", { project: "mi", detalle: "completo" })).statusMd, /## Decisiones/);
+
+    // Recurso con el estado de cada proyecto: el mismo texto breve, para adjuntarlo sin una llamada
+    const recursos = (await client.listResources()).resources;
+    assert.deepEqual(recursos.map((r) => r.uri), ["projecthub://mi-web/estado"]);
+    const estado = (await client.readResource({ uri: "projecthub://mi-web/estado" })).contents[0].text;
+    assert.match(estado, /^ProjectHub: mi-web · rama/);
+    assert.ok(estado.length / 4 < 600, `el recurso de estado ocupa ~${Math.round(estado.length / 4)} tokens`);
     assert.match(await llamar("get_project_context", { project: "mi", detalle: "git" }), /^mi-web · rama \w+ · 2 sin commit\nSin commit:\n\?\? (AGENTS|STATUS)\.md/);
 
     // Relevo: lo recibe el siguiente chat y se borra al cerrar la sesión

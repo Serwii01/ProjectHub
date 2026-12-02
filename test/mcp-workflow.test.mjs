@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -140,9 +140,13 @@ test("MCP gestiona dependencias, conserva el relevo ante un fallo y recupera el 
   writeFileSync(mode, "review");
 
   const lock = join(data, "cache", "escritura.lock");
-  writeFileSync(lock, "1234", { flag: "wx" });
+  writeFileSync(lock, String(process.pid), { flag: "wx" });
   assert.match((await call("update_status", close)).content[0].text, /otra edición/);
   rmSync(lock);
+  // Un bloqueo de un proceso que ya no existe no deja el hub sin poder escribir
+  writeFileSync(lock, "99999999", { flag: "wx" });
+  assert.ok(!(await call("update_status", { project: "hub", decisiones: ["Bloqueo huérfano retirado"] })).isError);
+  assert.ok(!existsSync(lock));
 
   assert.match(await tool("update_status", close), /Relevo borrado/);
   const saved = readFileSync(statusPath, "utf8");

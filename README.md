@@ -66,7 +66,7 @@ El instalador:
 
 1. Crea la carpeta de datos `~/.projecthub` con tu configuración.
 2. Registra el servidor MCP en los clientes de IA que encuentra en el equipo.
-3. Si tienes Claude Code, instala además sus extras: skills, reglas globales y hooks.
+3. Instala los extras de cada cliente: en Claude Code, skills, reglas globales y hooks; en Codex, Gemini CLI, Antigravity y Windsurf, sus reglas globales y, en Codex y Gemini CLI, el hook de inicio.
 4. Busca tus repos y los lista.
 
 Antes de tocar la configuración de otro programa guarda una copia en `~/.projecthub/backups`. Se puede repetir las veces que haga falta.
@@ -80,7 +80,7 @@ Después, **reinicia tu cliente de IA** y pregúntale «¿qué proyectos tengo?�
 | `--roots dir1,dir2` | Carpetas donde buscar proyectos. Se mira el primer nivel de cada una. |
 | `--github usuario` | Cuenta de GitHub de la que listar los repos que no tienes clonados. Si no la das, se deduce de tus repos. |
 | `--clientes a,b` | Registrar solo en esos clientes. `todos` registra aunque no se detecten; `ninguno` no registra en ninguno. |
-| `--sin-extras` | No instalar skills, reglas globales ni hooks de Claude Code. |
+| `--sin-extras` | Solo el servidor MCP: sin skills, reglas globales ni hooks en ningún cliente. |
 | `--equipo nombre` | Cómo se llama este equipo en los avisos a tus otros equipos. Por defecto, el nombre del sistema. |
 | `--idioma en` | Crear en inglés las fichas `STATUS.md` nuevas. Las que ya existen conservan su idioma. |
 
@@ -88,16 +88,18 @@ Después, **reinicia tu cliente de IA** y pregúntale «¿qué proyectos tengo?�
 
 Funciona con cualquier cliente que hable MCP por stdio. El instalador configura estos solo:
 
-| Cliente | id | Archivo que se modifica |
-|---|---|---|
-| Claude Code | `claude-code` | `~/.claude.json` |
-| Claude Desktop | `claude-desktop` | `claude_desktop_config.json` |
-| Cursor | `cursor` | `~/.cursor/mcp.json` |
-| VS Code (Copilot) | `vscode` | `mcp.json` del usuario |
-| Windsurf | `windsurf` | `~/.codeium/windsurf/mcp_config.json` |
-| Gemini CLI | `gemini` | `~/.gemini/settings.json` |
-| Antigravity | `antigravity` | `~/.gemini/antigravity/mcp_config.json` |
-| Codex CLI | `codex` | `~/.codex/config.toml` |
+| Cliente | id | Servidor MCP | Reglas globales | Hook de inicio |
+|---|---|---|---|---|
+| Claude Code | `claude-code` | `~/.claude.json` | `~/.claude/CLAUDE.md` | sí (y Stop y PreCompact) |
+| Codex CLI | `codex` | `~/.codex/config.toml` | `~/.codex/AGENTS.md` | `~/.codex/hooks.json` (márcalo de confianza en `/hooks`) |
+| Gemini CLI | `gemini` | `~/.gemini/settings.json` | `~/.gemini/GEMINI.md` | `~/.gemini/settings.json` |
+| Antigravity | `antigravity` | `~/.gemini/antigravity/mcp_config.json` | `~/.gemini/GEMINI.md` | — |
+| Windsurf | `windsurf` | `~/.codeium/windsurf/mcp_config.json` | `memories/global_rules.md` | — |
+| Cursor | `cursor` | `~/.cursor/mcp.json` | a mano (Settings → Rules → User Rules) | — |
+| VS Code (Copilot) | `vscode` | `mcp.json` del usuario | — | — |
+| Claude Desktop | `claude-desktop` | `claude_desktop_config.json` | — | — |
+
+Las reglas (unos 100 tokens) le dicen a la IA que pida el estado antes de trabajar y lo guarde al acabar; el hook le da ese estado al abrir la sesión. Donde no hay ninguno de los dos, funciona igual si se lo pides, con los prompts `retomar`, `cerrar`, `relevo` y `proyectos`, o adjuntando el recurso `projecthub://<proyecto>/estado`.
 
 `projecthub clientes` dice cuáles hay en tu equipo y si ya tienen el servidor.
 
@@ -286,21 +288,24 @@ instalar.mjs          instalador
 lib/hub.mjs           núcleo: escaneo, avisos, git, STATUS.md, GitHub, seguridad, informe
 lib/clientes.mjs      clientes de IA y registro del servidor en cada uno
 lib/resumen.mjs       respuestas breves, mapa del proyecto, consumo y sincronización de la configuración
-lib/instalacion.mjs   extras de Claude Code y comprobación de la instalación
-hooks/                hooks SessionStart, Stop y PreCompact de Claude Code
+lib/instalacion.mjs   extras de cada cliente y comprobación de la instalación
+lib/tareas.mjs        tareas y dependencias · lib/busqueda.mjs búsqueda · lib/github.mjs PR e issues
+hooks/                hooks SessionStart (Claude Code, Codex, Gemini CLI), Stop y PreCompact
+scripts/medir.mjs     cifras de ahorro para la web (npm run medir)
+docs/arquitectura.md  qué hace cada archivo
 skills/               procedimientos de proyectos, retomar, cerrar y relevo (skills y prompts MCP)
 templates/            plantillas de las fichas
 test/                 tests (npm test)
 ```
 
 ```bash
-npm test          # 48 tests, sin tocar proyectos reales
+npm test          # sin tocar proyectos reales
 npm run doctor    # estado de la instalación
 ```
 
-- La lógica nueva va en `lib/hub.mjs`, con su test. Las funciones de avisos son puras.
+- La lógica nueva va en `lib/`, con su test. Las funciones de avisos son puras.
 - Una instrucción que dependa del estado del proyecto va en `computeAvisos`, no en las skills: así llega a todas las IAs y al dashboard.
-- Para añadir un cliente, basta una línea en `clientes()` de `lib/clientes.mjs`.
+- Para añadir un cliente, basta una línea en `clientes()` de `lib/clientes.mjs` (con su archivo de reglas y su hook si los tiene, comprobados en su documentación).
 - Toda respuesta nueva del servidor es breve por defecto y tiene un test con su máximo de tokens.
 
 ## Solución de problemas
@@ -312,7 +317,7 @@ npm run doctor    # estado de la instalación
 | «No se pudo consultar GitHub» | Sin conexión o límite de la API. Espera o añade `githubToken`. |
 | No salen los repos privados | Hace falta `githubToken` en `local.json`. |
 | Algo parece viejo o roto | `projecthub doctor`. |
-| Quitar los extras de Claude Code | Borra las entradas de `hooks` en `~/.claude/settings.json` y el bloque entre marcas de `~/.claude/CLAUDE.md`. |
+| Quitar los extras | Borra el bloque entre marcas `project-hub` de cada archivo de reglas y la entrada del hook (`hooks/session-start.mjs`) en la configuración de cada cliente. |
 
 ## Licencia
 

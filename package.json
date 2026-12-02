@@ -25,6 +25,7 @@
     "mcp": "node mcp-server.mjs",
     "instalar": "node instalar.mjs",
     "doctor": "node bin/projecthub.mjs doctor",
+    "medir": "node scripts/medir.mjs",
     "test": "node --test",
     "prepublishOnly": "npm test"
   },
