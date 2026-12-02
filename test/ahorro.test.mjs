@@ -323,7 +323,7 @@ test("sync: dos equipos comparten configuración y estado a través de un repo",
       scanProjects();
       const r = await syncSetup(remoto);
       assert.deepEqual(r, { ok: true, rama: "main" });
-      const subidos = execFileSync("git", ["-C", remoto, "ls-tree", "-r", "--name-only", "main"]).toString().split("\n").filter(Boolean).sort();
+      const subidos = execFileSync("git", ["--git-dir", remoto, "ls-tree", "-r", "--name-only", "main"]).toString().split("\n").filter(Boolean).sort();
       assert.deepEqual(subidos, [".gitignore", "config.json", "equipos/clase.json"]); // ni local.json ni la caché
 
       // El segundo equipo se une y recibe prioridades y el estado del primero
